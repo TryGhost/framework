@@ -27,7 +27,7 @@
     "@nx/js": "24.1.0",
     "@vitest/coverage-v8": "5.1.2",
     "husky": "9.1.7",
-    "lint-staged": "17.6.2",
+    "lint-staged": "17.6.3",
     "nx": "24.1.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
