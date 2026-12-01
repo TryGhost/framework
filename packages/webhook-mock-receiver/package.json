@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "got": "16.2.0",
-    "nock": "15.0.6",
+    "nock": "15.0.7",
     "sinon": "catalog:"
   },
   "peerDependencies": {
