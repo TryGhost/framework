@@ -87,6 +87,24 @@ describe('FileRotator', function () {
         assert.strictEqual(await fs.readFile(path.join(logDir, 'app.log.1'), 'utf8'), 'second\n');
     });
 
+    it('Keeps backups within totalFiles on startup', async function () {
+        for (const file of ['restart.log', 'restart.log.0', 'restart.log.1', 'restart.log.2']) {
+            await fs.writeFile(path.join(logDir, file), `${file}\n`);
+        }
+        const rotator = new FileRotator({
+            path: path.join(logDir, 'restart.log.%N'),
+            totalFiles: 2,
+        });
+
+        await rotator.initialise();
+        await rotator.shutdown();
+
+        const files = (await fs.readdir(logDir))
+            .filter((file) => file.startsWith('restart.'))
+            .sort();
+        assert.deepStrictEqual(files, ['restart.log', 'restart.log.0', 'restart.log.1']);
+    });
+
     it('Prunes backups over totalSize', async function () {
         const rotator = new FileRotator({
             path: path.join(logDir, 'size.log'),
@@ -218,6 +236,21 @@ describe('WriteQueue', function () {
         const queue = new WriteQueue();
         queue.push('data\n');
         await queue.shutdown();
+    });
+
+    it('Writes events queued before it had a file handle', async function () {
+        const logDir = 'logs/queue';
+        await fs.mkdir(logDir, { recursive: true });
+        const handle = await fs.open(path.join(logDir, 'early.log'), 'w');
+        const queue = new WriteQueue();
+        queue.push('early\n');
+
+        queue.setFileHandle(handle);
+        await new Promise((resolve) => setImmediate(resolve));
+        await queue._writing;
+
+        assert.strictEqual(await fs.readFile(path.join(logDir, 'early.log'), 'utf8'), 'early\n');
+        await handle.close();
     });
 
     it('Flushes pending events without closing the queue', async function () {

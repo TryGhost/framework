@@ -28,7 +28,7 @@ class FileRotator extends EventEmitter {
         }
         this._initialised = true;
 
-        await this._deleteFiles();
+        await this._deleteFiles(0);
         if (this._startNewFile) {
             await this.rotate();
         } else {
@@ -49,7 +49,8 @@ class FileRotator extends EventEmitter {
         if (this._gzip) {
             await this._gzipCurrentFile();
         }
-        await this._deleteFiles();
+        // Make room for the backup this rotation is about to create
+        await this._deleteFiles(1);
         await this._moveIntermediateFiles();
         await this._initialiseNewFile();
         // Set by _initialiseNewFile
@@ -115,7 +116,7 @@ class FileRotator extends EventEmitter {
         return path.join(parsedPath.dir, base);
     }
 
-    async _deleteFiles() {
+    async _deleteFiles(newBackups) {
         const filesToDelete = [];
         // Only count backups - start at file 1 to ignore current file
         let fileNumber = 1;
@@ -127,7 +128,7 @@ class FileRotator extends EventEmitter {
                 bytesTotal += result.size;
                 if (
                     (this._totalSize && bytesTotal > this._totalSize) ||
-                    (this._totalFiles && fileNumber >= this._totalFiles)
+                    (this._totalFiles && fileNumber + newBackups > this._totalFiles)
                 ) {
                     filesToDelete.push(name);
                 }

@@ -297,12 +297,10 @@ class GhostLogger {
                 path: `${this.path}${baseFilename}.log.%N`,
                 period: this.rotation.period,
                 threshold: this.rotation.threshold,
-                totalFiles: this.rotation.count,
+                // bunyan's rotating-file stream kept 10 backups by default
+                totalFiles: this.rotation.count ?? 10,
                 gzip: this.rotation.gzip,
-                rotateExisting:
-                    typeof this.rotation.rotateExisting === 'undefined'
-                        ? this.rotation.rotateExisting
-                        : true,
+                rotateExisting: this.rotation.rotateExisting,
             };
 
             const errorRotatingStream = new RotatingFileStream(

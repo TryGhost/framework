@@ -14,6 +14,13 @@ class WriteQueue extends EventEmitter {
     setFileHandle(fileHandle) {
         this._fileHandle = fileHandle;
         this._paused = false;
+        // Write anything logged while there was no file to write to. Wait a
+        // microtask so a rotation triggered by this new file can pause first.
+        queueMicrotask(() => {
+            if (!this._paused && !this._isWriting && this._events.length) {
+                this.flushToDisk();
+            }
+        });
     }
 
     async _write(amount) {
