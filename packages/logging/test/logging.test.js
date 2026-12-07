@@ -447,27 +447,47 @@ describe('Logging', function () {
             fs.rmSync(tempDir, { recursive: true, force: true });
         });
 
-        it('file stream supports built-in rotating-file transport config', function () {
-            const tempDir = prepareTestLogDir('rotation-built-in');
+        it('file stream rotation keeps the log file names', async function () {
+            const tempDir = prepareTestLogDir('rotation-names');
 
             const ghostLogger = new GhostLogger({
                 domain: 'test.com',
                 env: 'production',
+                filename: '{env}',
                 transports: ['file'],
                 path: tempDir,
                 rotation: {
                     enabled: true,
-                    useLibrary: false,
                     period: '1d',
                     count: 2,
                 },
             });
 
-            assert.notEqual(ghostLogger.streams['rotation-errors'], undefined);
-            assert.notEqual(ghostLogger.streams['rotation-all'], undefined);
+            ghostLogger.error(new Error('before rotation'));
+            await ghostLogger.flush();
+            await ghostLogger.streams['rotation-errors'].transport._rotate();
+            await ghostLogger.streams['rotation-all'].transport._rotate();
+            ghostLogger.error(new Error('after rotation'));
+            await ghostLogger.flush();
+            await ghostLogger.streams['rotation-errors'].transport.end();
+            await ghostLogger.streams['rotation-all'].transport.end();
+
+            assert.deepEqual(fs.readdirSync(tempDir).sort(), [
+                'production.error.log',
+                'production.error.log.0',
+                'production.log',
+                'production.log.0',
+            ]);
+            const current = fs.readFileSync(path.join(tempDir, 'production.error.log'), 'utf8');
+            const backup = fs.readFileSync(path.join(tempDir, 'production.error.log.0'), 'utf8');
+            assert.equal(includes(current, 'after rotation'), true);
+            assert.equal(includes(backup, 'before rotation'), true);
+            assert.equal(includes(backup, 'after rotation'), false);
+
+            fs.rmSync(tempDir, { recursive: true, force: true });
         });
 
-        it('file stream supports external rotating file library config', function () {
+        it('file stream supports rotation config', function () {
             const tempDir = prepareTestLogDir('rotation-library');
 
             const ghostLogger = new GhostLogger({
@@ -477,7 +497,6 @@ describe('Logging', function () {
                 path: tempDir,
                 rotation: {
                     enabled: true,
-                    useLibrary: true,
                     period: '1d',
                     threshold: '10m',
                     count: 2,
@@ -490,7 +509,7 @@ describe('Logging', function () {
             assert.notEqual(ghostLogger.streams['rotation-all'], undefined);
         });
 
-        it('file stream rotation library handles missing rotateExisting option', function () {
+        it('file stream rotation handles missing rotateExisting option', function () {
             const tempDir = prepareTestLogDir('rotation-library-default');
 
             const ghostLogger = new GhostLogger({
@@ -500,7 +519,6 @@ describe('Logging', function () {
                 path: tempDir,
                 rotation: {
                     enabled: true,
-                    useLibrary: true,
                     period: '1d',
                     threshold: '10m',
                     count: 2,
@@ -533,7 +551,7 @@ describe('Logging', function () {
             fs.rmSync(tempDir, { recursive: true, force: true });
         });
 
-        it('flush writes buffered logs from the rotation library to disk', async function () {
+        it('flush writes buffered logs from rotating files to disk', async function () {
             const tempDir = prepareTestLogDir('flush-rotation-library');
 
             const ghostLogger = new GhostLogger({
@@ -544,7 +562,6 @@ describe('Logging', function () {
                 path: tempDir,
                 rotation: {
                     enabled: true,
-                    useLibrary: true,
                     period: '1d',
                     threshold: '10m',
                     count: 2,
@@ -561,33 +578,6 @@ describe('Logging', function () {
             // The transports stay writable after a flush
             await ghostLogger.streams['rotation-errors'].transport.end();
             await ghostLogger.streams['rotation-all'].transport.end();
-            fs.rmSync(tempDir, { recursive: true, force: true });
-        });
-
-        it('flush writes buffered logs from the built-in rotation to disk', async function () {
-            const tempDir = prepareTestLogDir('flush-rotation-built-in');
-
-            const ghostLogger = new GhostLogger({
-                domain: 'test.com',
-                env: 'production',
-                filename: '{env}',
-                transports: ['file'],
-                path: tempDir,
-                rotation: {
-                    enabled: true,
-                    useLibrary: false,
-                    period: '1d',
-                    count: 2,
-                },
-            });
-
-            ghostLogger.error(new Error('boom'));
-
-            await ghostLogger.flush();
-
-            const errorLog = fs.readFileSync(path.join(tempDir, 'production.error.log'), 'utf8');
-            assert.equal(includes(errorLog, 'boom'), true);
-
             fs.rmSync(tempDir, { recursive: true, force: true });
         });
 

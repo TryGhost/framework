@@ -64,6 +64,47 @@ describe('FileRotator', function () {
         assert.strictEqual(newestBackup.toString(), 'third\n');
     });
 
+    it('Names backups like bunyan when %N follows the extension', async function () {
+        const rotator = new FileRotator({
+            path: path.join(logDir, 'app.log.%N'),
+            totalFiles: 2,
+        });
+
+        await rotator.initialise();
+        await rotator.getCurrentHandle().write('first\n');
+        await rotator.rotate();
+        await rotator.getCurrentHandle().write('second\n');
+        await rotator.rotate();
+        await rotator.getCurrentHandle().write('third\n');
+        await rotator.rotate();
+        await rotator.getCurrentHandle().write('fourth\n');
+        await rotator.shutdown();
+
+        const files = (await fs.readdir(logDir)).filter((file) => file.startsWith('app.')).sort();
+        assert.deepStrictEqual(files, ['app.log', 'app.log.0', 'app.log.1']);
+        assert.strictEqual(await fs.readFile(path.join(logDir, 'app.log'), 'utf8'), 'fourth\n');
+        assert.strictEqual(await fs.readFile(path.join(logDir, 'app.log.0'), 'utf8'), 'third\n');
+        assert.strictEqual(await fs.readFile(path.join(logDir, 'app.log.1'), 'utf8'), 'second\n');
+    });
+
+    it('Keeps backups within totalFiles on startup', async function () {
+        for (const file of ['restart.log', 'restart.log.0', 'restart.log.1', 'restart.log.2']) {
+            await fs.writeFile(path.join(logDir, file), `${file}\n`);
+        }
+        const rotator = new FileRotator({
+            path: path.join(logDir, 'restart.log.%N'),
+            totalFiles: 2,
+        });
+
+        await rotator.initialise();
+        await rotator.shutdown();
+
+        const files = (await fs.readdir(logDir))
+            .filter((file) => file.startsWith('restart.'))
+            .sort();
+        assert.deepStrictEqual(files, ['restart.log', 'restart.log.0', 'restart.log.1']);
+    });
+
     it('Prunes backups over totalSize', async function () {
         const rotator = new FileRotator({
             path: path.join(logDir, 'size.log'),
@@ -133,6 +174,30 @@ describe('PeriodTrigger', function () {
         trigger.shutdown();
     });
 
+    it('Rotates once per period when each rotation opens a new file', function () {
+        vi.useFakeTimers({ now: Date.UTC(2026, 0, 1, 15, 30) });
+        try {
+            const trigger = new PeriodTrigger('1d', false);
+            const rotations = [];
+            trigger.on(Rotate, () => {
+                rotations.push(new Date(Date.now()).toISOString());
+                trigger.newFile({ birthtimeMs: Date.now() });
+            });
+            trigger.newFile(fileInfo);
+
+            vi.advanceTimersByTime(3 * 24 * 60 * 60 * 1000);
+
+            assert.deepStrictEqual(rotations, [
+                '2026-01-02T00:00:00.000Z',
+                '2026-01-03T00:00:00.000Z',
+                '2026-01-04T00:00:00.000Z',
+            ]);
+            trigger.shutdown();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('Shuts down cleanly before any file is seen', function () {
         const trigger = new PeriodTrigger('1d', false);
         trigger.shutdown();
@@ -171,6 +236,21 @@ describe('WriteQueue', function () {
         const queue = new WriteQueue();
         queue.push('data\n');
         await queue.shutdown();
+    });
+
+    it('Writes events queued before it had a file handle', async function () {
+        const logDir = 'logs/queue';
+        await fs.mkdir(logDir, { recursive: true });
+        const handle = await fs.open(path.join(logDir, 'early.log'), 'w');
+        const queue = new WriteQueue();
+        queue.push('early\n');
+
+        queue.setFileHandle(handle);
+        await new Promise((resolve) => setImmediate(resolve));
+        await queue._writing;
+
+        assert.strictEqual(await fs.readFile(path.join(logDir, 'early.log'), 'utf8'), 'early\n');
+        await handle.close();
     });
 
     it('Flushes pending events without closing the queue', async function () {

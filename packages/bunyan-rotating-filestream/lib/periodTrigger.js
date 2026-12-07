@@ -87,6 +87,11 @@ class PeriodTrigger extends EventEmitter {
     }
 
     newFile(fileInfo) {
+        // Once scheduled, each rotation schedules the next one itself.
+        // Rescheduling here as well would skip every other period.
+        if (this._task) {
+            return;
+        }
         if (this._rotateExisting) {
             this._rotateAt = fileInfo.birthtimeMs;
             // Only rotate based on the first file once

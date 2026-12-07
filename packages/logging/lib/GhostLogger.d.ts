@@ -6,11 +6,6 @@ interface RotationOptions {
     enabled?: boolean;
     period?: string;
     count?: number;
-    /**
-     * Use the `@tryghost/bunyan-rotating-filestream` library instead of the
-     * built-in bunyan rotation.
-     */
-    useLibrary?: boolean;
     threshold?: string | number;
     gzip?: boolean;
     rotateExisting?: boolean;
