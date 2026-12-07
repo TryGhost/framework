@@ -37,6 +37,20 @@ const log = bunyan.createLogger({
 
 Other options include `startNewFile` to always open a new file on start-up.
 
+### Backup file names
+
+By default backups are numbered before the extension: `foo.log` rotates to
+`foo.0.log`, `foo.1.log`, and so on. Put `%N` in `path` to choose where the
+number goes. The current file drops `%N` and the separator before it:
+
+| `path`       | Current file | Backups                  |
+| ------------ | ------------ | ------------------------ |
+| `foo.log`    | `foo.log`    | `foo.0.log`, `foo.1.log` |
+| `foo_%N.log` | `foo.log`    | `foo_0.log`, `foo_1.log` |
+| `foo.log.%N` | `foo.log`    | `foo.log.0`, `foo.log.1` |
+
+`foo.log.%N` gives the same names as bunyan's built-in `rotating-file` stream.
+
 ### Flushing
 
 Writes are queued and written asynchronously, so a process that exits right

@@ -24,24 +24,18 @@ const warnedRemovedTransports = new Set();
  * @returns {Promise<void>}
  */
 function drainWritable(stream) {
-    // Bunyan's own rotating-file stream wraps the real WriteStream
-    let writable = stream;
-    while (writable && typeof writable.writableLength !== 'number' && writable.stream) {
-        writable = writable.stream;
-    }
-
-    if (!writable || typeof writable.write !== 'function' || writable.writableEnded) {
+    if (!stream || typeof stream.write !== 'function' || stream.writableEnded) {
         return Promise.resolve();
     }
 
     return new Promise((resolve) => {
-        writable.write('', () => resolve());
+        stream.write('', () => resolve());
     });
 }
 
 /**
  * @description Build a flushable transport for a bunyan logger whose streams
- * are managed by bunyan itself (the `file` and `rotating-file` types), which
+ * are managed by bunyan itself (the `file` type), which
  * buffer in memory like any other Node writable.
  * @param {any} logger
  * @returns {{flush(): Promise<void>}}
@@ -297,99 +291,58 @@ class GhostLogger {
         }
 
         if (this.rotation.enabled) {
-            if (this.rotation.useLibrary) {
-                const RotatingFileStream = require('@tryghost/bunyan-rotating-filestream');
-                const rotationConfig = {
-                    path: `${this.path}${baseFilename}.log`,
-                    period: this.rotation.period,
-                    threshold: this.rotation.threshold,
-                    totalFiles: this.rotation.count,
-                    gzip: this.rotation.gzip,
-                    rotateExisting:
-                        typeof this.rotation.rotateExisting === 'undefined'
-                            ? this.rotation.rotateExisting
-                            : true,
-                };
+            const RotatingFileStream = require('@tryghost/bunyan-rotating-filestream');
+            // `%N` after the extension keeps bunyan's backup names: `ghost.log.0`, `ghost.log.1`, ...
+            const rotationConfig = {
+                path: `${this.path}${baseFilename}.log.%N`,
+                period: this.rotation.period,
+                threshold: this.rotation.threshold,
+                totalFiles: this.rotation.count,
+                gzip: this.rotation.gzip,
+                rotateExisting:
+                    typeof this.rotation.rotateExisting === 'undefined'
+                        ? this.rotation.rotateExisting
+                        : true,
+            };
 
-                const errorRotatingStream = new RotatingFileStream(
-                    Object.assign({}, rotationConfig, {
-                        path: `${this.path}${baseFilename}.error.log`,
-                    }),
-                );
-                const allRotatingStream = new RotatingFileStream(rotationConfig);
+            const errorRotatingStream = new RotatingFileStream(
+                Object.assign({}, rotationConfig, {
+                    path: `${this.path}${baseFilename}.error.log.%N`,
+                }),
+            );
+            const allRotatingStream = new RotatingFileStream(rotationConfig);
 
-                this.streams['rotation-errors'] = {
-                    name: 'rotation-errors',
-                    // Keep a reference to the transport so `flush()` can drain
-                    // its write queue before the process exits
-                    transport: errorRotatingStream,
-                    log: bunyan.createLogger({
-                        name: this.name,
-                        streams: [
-                            {
-                                stream: errorRotatingStream,
-                                level: 'error',
-                            },
-                        ],
-                        serializers: this.serializers,
-                    }),
-                };
-
-                this.streams['rotation-all'] = {
-                    name: 'rotation-all',
-                    transport: allRotatingStream,
-                    log: bunyan.createLogger({
-                        name: this.name,
-                        streams: [
-                            {
-                                stream: allRotatingStream,
-                                level: this.level,
-                            },
-                        ],
-                        serializers: this.serializers,
-                    }),
-                };
-            } else {
-                // TODO: Remove this when confidence is high in the external library for rotation
-                const errorRotatingLog = bunyan.createLogger({
+            this.streams['rotation-errors'] = {
+                name: 'rotation-errors',
+                // Keep a reference to the transport so `flush()` can drain
+                // its write queue before the process exits
+                transport: errorRotatingStream,
+                log: bunyan.createLogger({
                     name: this.name,
                     streams: [
                         {
-                            type: 'rotating-file',
-                            path: `${this.path}${baseFilename}.error.log`,
-                            period: this.rotation.period,
-                            count: this.rotation.count,
+                            stream: errorRotatingStream,
                             level: 'error',
                         },
                     ],
                     serializers: this.serializers,
-                });
-                const allRotatingLog = bunyan.createLogger({
+                }),
+            };
+
+            this.streams['rotation-all'] = {
+                name: 'rotation-all',
+                transport: allRotatingStream,
+                log: bunyan.createLogger({
                     name: this.name,
                     streams: [
                         {
-                            type: 'rotating-file',
-                            path: `${this.path}${baseFilename}.log`,
-                            period: this.rotation.period,
-                            count: this.rotation.count,
+                            stream: allRotatingStream,
                             level: this.level,
                         },
                     ],
                     serializers: this.serializers,
-                });
-
-                this.streams['rotation-errors'] = {
-                    name: 'rotation-errors',
-                    transport: bunyanFileTransport(errorRotatingLog),
-                    log: errorRotatingLog,
-                };
-
-                this.streams['rotation-all'] = {
-                    name: 'rotation-all',
-                    transport: bunyanFileTransport(allRotatingLog),
-                    log: allRotatingLog,
-                };
-            }
+                }),
+            };
         } else {
             const errorFileLog = bunyan.createLogger({
                 name: this.name,

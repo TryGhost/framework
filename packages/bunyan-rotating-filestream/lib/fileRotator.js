@@ -96,15 +96,15 @@ class FileRotator extends EventEmitter {
     _getFileName(number, gzip) {
         const parsedPath = path.parse(this._path);
         let base = `${parsedPath.name}.${String(number - 1)}${parsedPath.ext}`;
-        if (number === 0) {
+        // %N can sit anywhere in the file name, including after the extension
+        // (`app.log.%N` gives `app.log`, `app.log.0`, ... like bunyan's rotation)
+        if (parsedPath.base.includes('%N')) {
             base =
-                parsedPath.name
-                    .replace('.%N', '')
-                    .replace('_%N', '')
-                    .replace('-%N', '')
-                    .replace('%N', '') + parsedPath.ext;
-        } else if (parsedPath.name.indexOf('%N') >= 0) {
-            base = parsedPath.name.replace('%N', String(number - 1)) + parsedPath.ext;
+                number === 0
+                    ? parsedPath.base.replace(/[._-]?%N/, '')
+                    : parsedPath.base.replace('%N', String(number - 1));
+        } else if (number === 0) {
+            base = parsedPath.base;
         }
 
         const isGzip = this._gzip && gzip;
