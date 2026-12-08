@@ -1,6 +1,6 @@
 {
   "name": "@tryghost/bunyan-rotating-filestream",
-  "version": "0.0.29",
+  "version": "0.0.30",
   "license": "MIT",
   "author": "Ghost Foundation",
   "repository": {
