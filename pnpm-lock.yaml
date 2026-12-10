@@ -568,31 +568,6 @@ importers:
         specifier: 'catalog:'
         version: 22.1.0
 
-  packages/mw-error-handler:
-    dependencies:
-      '@tryghost/debug':
-        specifier: workspace:^
-        version: link:../debug
-      '@tryghost/errors':
-        specifier: workspace:^
-        version: link:../errors
-      '@tryghost/http-cache-utils':
-        specifier: workspace:^
-        version: link:../http-cache-utils
-      '@tryghost/tpl':
-        specifier: workspace:^
-        version: link:../tpl
-      lodash:
-        specifier: ^4.18.1
-        version: 4.18.1
-      semver:
-        specifier: ^7.8.5
-        version: 7.8.6
-    devDependencies:
-      sinon:
-        specifier: 'catalog:'
-        version: 22.1.0
-
   packages/mw-vhost: {}
 
   packages/nodemailer:
