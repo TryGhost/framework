@@ -788,8 +788,8 @@ importers:
         version: 7.0.0
     devDependencies:
       got:
-        specifier: 16.2.0
-        version: 16.2.0
+        specifier: 16.3.0
+        version: 16.3.0
       nock:
         specifier: 15.0.7
         version: 15.0.7(supports-color@7.2.0)
@@ -3343,6 +3343,10 @@ packages:
 
   got@16.2.0:
     resolution: {integrity: sha512-aOgWdlVL/pipu3Cqr9okwOdRZPsWwntgTup+eTn2fE1k4vky6oybjVUZxCSdAfOJkSxoyGKcGlgxf2+LcPdgVg==}
+    engines: {node: '>=22'}
+
+  got@16.3.0:
+    resolution: {integrity: sha512-Of/SbWYLYfyplJhvPONjmtmBSbI0Xf8cqiQZvb+UQh3S1IFj9T+8UBAKWPIy52Q8lM9xNqB2HrPy97Q9/BFHsw==}
     engines: {node: '>=22'}
 
   has-flag@4.0.0:
@@ -7013,6 +7017,19 @@ snapshots:
   gopd@1.2.0: {}
 
   got@16.2.0:
+    dependencies:
+      '@sindresorhus/is': 8.1.0
+      byte-counter: 0.1.0
+      cacheable-request: 13.0.19
+      chunk-data: 0.1.0
+      decompress-response: 10.0.0
+      keyv: 5.6.0
+      lowercase-keys: 4.0.1
+      responselike: 4.0.2
+      type-fest: 5.10.0
+      uint8array-extras: 1.6.0
+
+  got@16.3.0:
     dependencies:
       '@sindresorhus/is': 8.1.0
       byte-counter: 0.1.0
