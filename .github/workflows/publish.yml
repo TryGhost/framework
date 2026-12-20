@@ -96,7 +96,7 @@ jobs:
         if: steps.pubs.outputs.projects != ''
         run: npx nx release publish --projects=${{ steps.pubs.outputs.projects }} ${{ (github.event.inputs['dry-run'] == 'true' && '--dry-run') || '' }}
 
-      - uses: tryghost/actions/actions/slack-build@780d2d7407e9a5cbaa697d3ba903590ead68f65e # main
+      - uses: tryghost/actions/actions/slack-build@d85b49c8297331792c3d7f54075ffc84a4898a7f # main
         if: failure()
         with:
           status: ${{ job.status }}
