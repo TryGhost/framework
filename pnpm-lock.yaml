@@ -582,8 +582,8 @@ importers:
         specifier: workspace:^
         version: link:../tpl
       nodemailer:
-        specifier: ^10.0.0
-        version: 10.6.1
+        specifier: ^11.0.0
+        version: 11.0.1
       nodemailer-mailgun-transport:
         specifier: ^2.1.5
         version: 2.1.5(debug@4.4.3(supports-color@7.2.0))(lodash@4.18.1)(supports-color@7.2.0)
@@ -3807,8 +3807,8 @@ packages:
   nodemailer-stub-transport@1.1.0:
     resolution: {integrity: sha512-4fwl2f+647IIyuNuf6wuEMqK4oEU9FMJSYme8kPckVSr1rXIXcmI6BNcIWO+1cAK8XeexYKxYoFztam0jAwjkA==}
 
-  nodemailer@10.6.1:
-    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
+  nodemailer@11.0.1:
+    resolution: {integrity: sha512-y6nTNqy3A8LtVfaRECogaX7A/9fVw1pWmLbfGpWIjVbb1GKIkIS4AtZNKgzNfPeriK5CpP6f1pprnmq/ry32Bw==}
     engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
@@ -7453,7 +7453,7 @@ snapshots:
 
   nodemailer-stub-transport@1.1.0: {}
 
-  nodemailer@10.6.1: {}
+  nodemailer@11.0.1: {}
 
   normalize-path@3.0.0: {}
 
