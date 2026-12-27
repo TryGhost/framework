@@ -11,11 +11,11 @@
  * @returns {Promise<any[]>} Set of results for each task, in same order as input
  */
 async function sequence(tasks, ...args) {
-    const results = [];
-    for (const task of tasks) {
-        results.push(await task.apply(this, args));
-    }
-    return results;
+  const results = [];
+  for (const task of tasks) {
+    results.push(await task.apply(this, args));
+  }
+  return results;
 }
 
 module.exports = sequence;

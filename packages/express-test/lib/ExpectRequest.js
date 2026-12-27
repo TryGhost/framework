@@ -16,247 +16,247 @@ const { snapshotManager } = require('@tryghost/jest-snapshot');
  */
 
 class ExpectRequest extends Request {
-    constructor(app, cookieJar, reqOptions, _snapshotManager) {
-        super(app, cookieJar, reqOptions);
-
-        /**
-         * @property {ExpressTestAssertion[]} assertions
-         */
-        this.assertions = [];
-
-        this.snapshotManager = _snapshotManager ?? snapshotManager;
-        this._assertSnapshot = this._assertSnapshot.bind(this);
-    }
-
-    expect(callback) {
-        if (typeof callback !== 'function') {
-            throw new Error(
-                'express-test expect() requires a callback function, did you mean expectStatus or expectHeader?',
-            );
-        }
-
-        const wrapperFn = (response, assertion) => {
-            try {
-                callback(response);
-            } catch (error) {
-                error.stack = assertion.error.stack.replace(assertion.error.message, error.message);
-                throw error;
-            }
-        };
-
-        const assertion = {
-            fn: wrapperFn,
-            type: 'body',
-        };
-
-        this._addAssertion(assertion);
-
-        return this;
-    }
-
-    expectStatus(expected) {
-        const assertion = {
-            fn: this._assertStatus,
-            expected,
-            type: 'status',
-        };
-
-        this._addAssertion(assertion);
-
-        return this;
-    }
-
-    expectHeader(expectedField, expectedValue) {
-        const assertion = {
-            fn: this._assertHeader,
-            expectedField: expectedField.toLowerCase(),
-            expectedValue,
-            type: 'header',
-        };
-
-        this._addAssertion(assertion);
-
-        return this;
-    }
-
-    expectEmptyBody() {
-        const assertion = {
-            fn: this._assertEmptyBody,
-            expected: {},
-            type: 'body',
-        };
-
-        this._addAssertion(assertion);
-
-        return this;
-    }
-
-    matchBodySnapshot(properties = {}) {
-        let assertion = {
-            fn: this._assertSnapshot,
-            properties: properties,
-            field: 'body',
-            type: 'body',
-        };
-
-        this._addAssertion(assertion);
-
-        return this;
-    }
-
-    matchHeaderSnapshot(properties = {}) {
-        let assertion = {
-            fn: this._assertSnapshot,
-            properties: properties,
-            field: 'headers',
-            type: 'header',
-        };
-
-        this._addAssertion(assertion);
-
-        return this;
-    }
-
-    finalize(callback) {
-        super.finalize((error, response) => {
-            if (error) {
-                return callback(error);
-            }
-
-            // Snapshot files load asynchronously; wait for the current test's
-            // file before running the (synchronous) assertions.
-            Promise.resolve(this.snapshotManager.ready && this.snapshotManager.ready())
-                .then(() => {
-                    if (this.assertions && this.assertions.length) {
-                        this._assertAll(response);
-                    }
-                })
-                .then(
-                    () => callback(null, response),
-                    (_error) => callback(_error),
-                );
-        });
-    }
+  constructor(app, cookieJar, reqOptions, _snapshotManager) {
+    super(app, cookieJar, reqOptions);
 
     /**
-     * @description Runs through the assertions queue and executes them
-     * in following order:
-     * 1. Assertions with no type, e.g: body snapshot match, generic assertions
-     * 2. Assertions of "header" type
-     * 3. Assertions of "status" type
-     *
-     * The order is here to assert the most informative assertions first and the
-     * least informative ones last. For example status code assertions, usually
-     * are setup first but give the least amount of information needed to
-     * investigate the reason of failure. Same problem with header assertions.
-     * By changing the default order of assertions it's expected to improve
-     * the developer experience creating/debugging tests.
-     *
-     * @param {Object} response - HTTP response object
+     * @property {ExpressTestAssertion[]} assertions
      */
-    _assertAll(response) {
-        const statusCodeAssertions = [];
-        const headerAssertions = [];
+    this.assertions = [];
 
-        for (const assertion of this.assertions) {
-            if (assertion.type === 'body') {
-                assertion.fn(response, assertion);
-            } else if (assertion.type === 'status') {
-                statusCodeAssertions.push(assertion);
-            } else if (assertion.type === 'header') {
-                headerAssertions.push(assertion);
-            } else {
-                headerAssertions.push(assertion);
-            }
-        }
+    this.snapshotManager = _snapshotManager ?? snapshotManager;
+    this._assertSnapshot = this._assertSnapshot.bind(this);
+  }
 
-        for (const assertion of headerAssertions) {
-            assertion.fn(response, assertion);
-        }
-
-        for (const assertion of statusCodeAssertions) {
-            assertion.fn(response, assertion);
-        }
+  expect(callback) {
+    if (typeof callback !== 'function') {
+      throw new Error(
+        'express-test expect() requires a callback function, did you mean expectStatus or expectHeader?',
+      );
     }
 
-    /**
-     * Adds assertion to the queue of assertions to be performed
-     * @param {ExpressTestAssertion} assertion
-     */
-    _addAssertion(assertion) {
-        // We create the error here so that we get a useful stack trace
-        let error = new assert.AssertionError({
-            message: 'Unexpected assertion error',
-            expected: assertion.expected,
-            stackStartFn: this._addAssertion,
-        });
+    const wrapperFn = (response, assertion) => {
+      try {
+        callback(response);
+      } catch (error) {
+        error.stack = assertion.error.stack.replace(assertion.error.message, error.message);
+        throw error;
+      }
+    };
 
-        error.contextString = this.reqOptions.toString();
-        assertion.error = error;
+    const assertion = {
+      fn: wrapperFn,
+      type: 'body',
+    };
 
-        this.assertions.push(assertion);
+    this._addAssertion(assertion);
+
+    return this;
+  }
+
+  expectStatus(expected) {
+    const assertion = {
+      fn: this._assertStatus,
+      expected,
+      type: 'status',
+    };
+
+    this._addAssertion(assertion);
+
+    return this;
+  }
+
+  expectHeader(expectedField, expectedValue) {
+    const assertion = {
+      fn: this._assertHeader,
+      expectedField: expectedField.toLowerCase(),
+      expectedValue,
+      type: 'header',
+    };
+
+    this._addAssertion(assertion);
+
+    return this;
+  }
+
+  expectEmptyBody() {
+    const assertion = {
+      fn: this._assertEmptyBody,
+      expected: {},
+      type: 'body',
+    };
+
+    this._addAssertion(assertion);
+
+    return this;
+  }
+
+  matchBodySnapshot(properties = {}) {
+    let assertion = {
+      fn: this._assertSnapshot,
+      properties: properties,
+      field: 'body',
+      type: 'body',
+    };
+
+    this._addAssertion(assertion);
+
+    return this;
+  }
+
+  matchHeaderSnapshot(properties = {}) {
+    let assertion = {
+      fn: this._assertSnapshot,
+      properties: properties,
+      field: 'headers',
+      type: 'header',
+    };
+
+    this._addAssertion(assertion);
+
+    return this;
+  }
+
+  finalize(callback) {
+    super.finalize((error, response) => {
+      if (error) {
+        return callback(error);
+      }
+
+      // Snapshot files load asynchronously; wait for the current test's
+      // file before running the (synchronous) assertions.
+      Promise.resolve(this.snapshotManager.ready && this.snapshotManager.ready())
+        .then(() => {
+          if (this.assertions && this.assertions.length) {
+            this._assertAll(response);
+          }
+        })
+        .then(
+          () => callback(null, response),
+          (_error) => callback(_error),
+        );
+    });
+  }
+
+  /**
+   * @description Runs through the assertions queue and executes them
+   * in following order:
+   * 1. Assertions with no type, e.g: body snapshot match, generic assertions
+   * 2. Assertions of "header" type
+   * 3. Assertions of "status" type
+   *
+   * The order is here to assert the most informative assertions first and the
+   * least informative ones last. For example status code assertions, usually
+   * are setup first but give the least amount of information needed to
+   * investigate the reason of failure. Same problem with header assertions.
+   * By changing the default order of assertions it's expected to improve
+   * the developer experience creating/debugging tests.
+   *
+   * @param {Object} response - HTTP response object
+   */
+  _assertAll(response) {
+    const statusCodeAssertions = [];
+    const headerAssertions = [];
+
+    for (const assertion of this.assertions) {
+      if (assertion.type === 'body') {
+        assertion.fn(response, assertion);
+      } else if (assertion.type === 'status') {
+        statusCodeAssertions.push(assertion);
+      } else if (assertion.type === 'header') {
+        headerAssertions.push(assertion);
+      } else {
+        headerAssertions.push(assertion);
+      }
     }
 
-    _assertStatus(response, assertion) {
-        const { error } = assertion;
-
-        error.message = `Expected statusCode ${assertion.expected}, got statusCode ${response.statusCode} ${error.contextString}`;
-
-        if (
-            response.body &&
-            response.body.errors &&
-            response.body.errors[0] &&
-            response.body.errors[0].message
-        ) {
-            error.message += `\n${response.body.errors[0].message}`;
-
-            if (response.body.errors[0].context) {
-                error.message += `\n${response.body.errors[0].context}`;
-            }
-        }
-
-        error.actual = response.statusCode;
-
-        assert.equal(response.statusCode, assertion.expected, error);
+    for (const assertion of headerAssertions) {
+      assertion.fn(response, assertion);
     }
 
-    _assertHeader(response, assertion) {
-        const { expectedField, expectedValue, error } = assertion;
-        const actual = response.headers[expectedField];
+    for (const assertion of statusCodeAssertions) {
+      assertion.fn(response, assertion);
+    }
+  }
 
-        const expectedHeaderString = `${expectedField}: ${expectedValue}`;
-        const actualHeaderString = `${expectedField}: ${actual}`;
+  /**
+   * Adds assertion to the queue of assertions to be performed
+   * @param {ExpressTestAssertion} assertion
+   */
+  _addAssertion(assertion) {
+    // We create the error here so that we get a useful stack trace
+    let error = new assert.AssertionError({
+      message: 'Unexpected assertion error',
+      expected: assertion.expected,
+      stackStartFn: this._addAssertion,
+    });
 
-        error.expected = expectedHeaderString;
-        error.actual = actualHeaderString;
+    error.contextString = this.reqOptions.toString();
+    assertion.error = error;
 
-        error.message = `Expected header "${expectedHeaderString}" to exist, got headers: ${JSON.stringify(response.headers)} ${error.contextString}`;
-        assert.notStrictEqual(actual, undefined, error);
+    this.assertions.push(assertion);
+  }
 
-        if (expectedValue instanceof RegExp) {
-            error.expected = expectedValue;
-            error.actual = actual;
-            error.message = `Expected header "${expectedField}" to have value matching "${expectedValue}", got "${actual}" ${error.contextString}`;
-            assert.equal(expectedValue.test(actual), true, error);
-        } else {
-            error.message = `Expected header "${expectedHeaderString}", got "${actualHeaderString}" ${error.contextString}`;
-            assert.equal(expectedHeaderString, actualHeaderString, error);
-        }
+  _assertStatus(response, assertion) {
+    const { error } = assertion;
+
+    error.message = `Expected statusCode ${assertion.expected}, got statusCode ${response.statusCode} ${error.contextString}`;
+
+    if (
+      response.body &&
+      response.body.errors &&
+      response.body.errors[0] &&
+      response.body.errors[0].message
+    ) {
+      error.message += `\n${response.body.errors[0].message}`;
+
+      if (response.body.errors[0].context) {
+        error.message += `\n${response.body.errors[0].context}`;
+      }
     }
 
-    _assertEmptyBody(response, assertion) {
-        const { error, expected } = assertion;
-        const actual = response.body;
+    error.actual = response.statusCode;
 
-        error.actual = actual;
-        error.message = `Expected body to be empty, got "${actual}" ${error.contextString}`;
+    assert.equal(response.statusCode, assertion.expected, error);
+  }
 
-        assert.deepEqual(actual, expected, error);
+  _assertHeader(response, assertion) {
+    const { expectedField, expectedValue, error } = assertion;
+    const actual = response.headers[expectedField];
+
+    const expectedHeaderString = `${expectedField}: ${expectedValue}`;
+    const actualHeaderString = `${expectedField}: ${actual}`;
+
+    error.expected = expectedHeaderString;
+    error.actual = actualHeaderString;
+
+    error.message = `Expected header "${expectedHeaderString}" to exist, got headers: ${JSON.stringify(response.headers)} ${error.contextString}`;
+    assert.notStrictEqual(actual, undefined, error);
+
+    if (expectedValue instanceof RegExp) {
+      error.expected = expectedValue;
+      error.actual = actual;
+      error.message = `Expected header "${expectedField}" to have value matching "${expectedValue}", got "${actual}" ${error.contextString}`;
+      assert.equal(expectedValue.test(actual), true, error);
+    } else {
+      error.message = `Expected header "${expectedHeaderString}", got "${actualHeaderString}" ${error.contextString}`;
+      assert.equal(expectedHeaderString, actualHeaderString, error);
     }
+  }
 
-    _assertSnapshot(response, assertion) {
-        this.snapshotManager.assertSnapshot(response, assertion);
-    }
+  _assertEmptyBody(response, assertion) {
+    const { error, expected } = assertion;
+    const actual = response.body;
+
+    error.actual = actual;
+    error.message = `Expected body to be empty, got "${actual}" ${error.contextString}`;
+
+    assert.deepEqual(actual, expected, error);
+  }
+
+  _assertSnapshot(response, assertion) {
+    this.snapshotManager.assertSnapshot(response, assertion);
+  }
 }
 
 module.exports = ExpectRequest;

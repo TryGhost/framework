@@ -1,13 +1,22 @@
 {
-    "singleQuote": true,
-    "ignorePatterns": [
-        "**/node_modules/**",
-        "**/build/**",
-        "**/coverage/**",
-        "**/cjs/**",
-        "**/es/**",
-        "**/types/**",
-        "**/*.hbs",
-        "**/test/fixtures/**"
-    ]
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "embeddedLanguageFormatting": "off",
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/build/**",
+    "**/built/**",
+    "**/coverage/**",
+    "**/dist/**",
+    "**/cjs/**",
+    "**/es/**",
+    "**/types/**",
+    "**/*.min.*",
+    "**/*.hbs",
+    "**/*.html",
+    "**/test/fixtures/**",
+    "**/test/**/fixtures/**",
+    "**/__snapshots__/**",
+    "**/eslint-suppressions.json"
+  ]
 }

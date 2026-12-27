@@ -11,11 +11,11 @@
  * @returns {Promise}
  */
 async function pipeline(tasks, ...args) {
-    let results = await Promise.all(args);
-    for (const task of tasks) {
-        results = await task.apply(null, Array.isArray(results) ? results : [results]);
-    }
-    return results;
+  let results = await Promise.all(args);
+  for (const task of tasks) {
+    results = await task.apply(null, Array.isArray(results) ? results : [results]);
+  }
+  return results;
 }
 
 module.exports = pipeline;

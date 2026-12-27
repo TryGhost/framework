@@ -1,5 +1,5 @@
 function getRandomInt(min: number, max: number): number {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 /**
@@ -10,14 +10,14 @@ function getRandomInt(min: number, max: number): number {
  * @return {String}
  */
 export function uid(maxLength: number): string {
-    const buf: string[] = [];
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    const charLength = chars.length;
-    let i;
+  const buf: string[] = [];
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const charLength = chars.length;
+  let i;
 
-    for (i = 0; i < maxLength; i = i + 1) {
-        buf.push(chars[getRandomInt(0, charLength - 1)]);
-    }
+  for (i = 0; i < maxLength; i = i + 1) {
+    buf.push(chars[getRandomInt(0, charLength - 1)]);
+  }
 
-    return buf.join('');
+  return buf.join('');
 }

@@ -2,7 +2,7 @@ const getConfig = require('./get-config');
 
 const config = getConfig();
 function initConfig() {
-    return config;
+  return config;
 }
 
 /**

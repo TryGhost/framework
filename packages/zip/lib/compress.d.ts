@@ -11,32 +11,32 @@
  * @param destination full path of the archive file to write
  */
 declare function compress(
-    folderToZip: string,
-    destination: string,
-    options?: compress.CompressOptions,
+  folderToZip: string,
+  destination: string,
+  options?: compress.CompressOptions,
 ): Promise<compress.CompressResult>;
 
 declare namespace compress {
-    interface CompressOptions {
-        /** Archive format. Defaults to `'zip'`. */
-        type?: 'zip' | 'tar' | 'json';
-        /** Glob of files to include, relative to the folder. Defaults to `'**\/*'`. */
-        glob?: string;
-        /** Whether globs match dotfiles and dotfolders. Defaults to `true`. */
-        dot?: boolean;
-        /**
-         * Glob pattern(s) of paths to leave out, relative to the folder.
-         * Defaults to `['node_modules/**']`; passing a value replaces the default.
-         */
-        ignore?: string | string[];
-    }
+  interface CompressOptions {
+    /** Archive format. Defaults to `'zip'`. */
+    type?: 'zip' | 'tar' | 'json';
+    /** Glob of files to include, relative to the folder. Defaults to `'**\/*'`. */
+    glob?: string;
+    /** Whether globs match dotfiles and dotfolders. Defaults to `true`. */
+    dot?: boolean;
+    /**
+     * Glob pattern(s) of paths to leave out, relative to the folder.
+     * Defaults to `['node_modules/**']`; passing a value replaces the default.
+     */
+    ignore?: string | string[];
+  }
 
-    interface CompressResult {
-        /** The `destination` path that was passed in. */
-        path: string;
-        /** Size of the written archive in bytes. */
-        size: number;
-    }
+  interface CompressResult {
+    /** The `destination` path that was passed in. */
+    path: string;
+    /** Size of the written archive in bytes. */
+    size: number;
+  }
 }
 
 export = compress;

@@ -2,10 +2,10 @@ const fs = require('fs');
 const createArchive = require('./create-archive');
 
 const defaultOptions = {
-    type: 'zip',
-    glob: '**/*',
-    dot: true,
-    ignore: ['node_modules/**'],
+  type: 'zip',
+  glob: '**/*',
+  dot: true,
+  ignore: ['node_modules/**'],
 };
 
 /**
@@ -23,31 +23,31 @@ const defaultOptions = {
  *
  */
 module.exports = (folderToZip, destination, options = {}) => {
-    const opts = Object.assign({}, defaultOptions, options);
+  const opts = Object.assign({}, defaultOptions, options);
 
-    const output = fs.createWriteStream(destination);
-    const archive = createArchive(opts.type);
+  const output = fs.createWriteStream(destination);
+  const archive = createArchive(opts.type);
 
-    return new Promise((resolve, reject) => {
-        // If folder to zip is a symlink, we want to get the target
-        // of the link and zip that instead of zipping the symlink
-        if (fs.lstatSync(folderToZip).isSymbolicLink()) {
-            folderToZip = fs.realpathSync(folderToZip);
-        }
+  return new Promise((resolve, reject) => {
+    // If folder to zip is a symlink, we want to get the target
+    // of the link and zip that instead of zipping the symlink
+    if (fs.lstatSync(folderToZip).isSymbolicLink()) {
+      folderToZip = fs.realpathSync(folderToZip);
+    }
 
-        output.on('close', function () {
-            resolve({ path: destination, size: archive.pointer() });
-        });
-
-        archive.on('error', function (err) {
-            reject(err);
-        });
-        archive.glob(opts.glob, {
-            cwd: folderToZip,
-            dot: opts.dot,
-            ignore: opts.ignore,
-        });
-        archive.pipe(output);
-        archive.finalize();
+    output.on('close', function () {
+      resolve({ path: destination, size: archive.pointer() });
     });
+
+    archive.on('error', function (err) {
+      reject(err);
+    });
+    archive.glob(opts.glob, {
+      cwd: folderToZip,
+      dot: opts.dot,
+      ignore: opts.ignore,
+    });
+    archive.pipe(output);
+    archive.finalize();
+  });
 };

@@ -4,7 +4,7 @@ import { RequestListener, Server } from 'http';
  * An Express-style app: a request listener with a `set()` method.
  */
 interface App extends RequestListener {
-    set(setting: string, value: unknown): unknown;
+  set(setting: string, value: unknown): unknown;
 }
 
 /**

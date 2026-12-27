@@ -16,11 +16,11 @@ const caller = require('caller');
  * https://www.npmjs.com/package/caller#depth
  */
 exports.getCallerRoot = function getCallerRoot() {
-    try {
-        return findRoot(caller(2));
-    } catch {
-        return;
-    }
+  try {
+    return findRoot(caller(2));
+  } catch {
+    return;
+  }
 };
 
 /**
@@ -34,19 +34,19 @@ exports.getCallerRoot = function getCallerRoot() {
  * which will be used rather than walking up the file tree if it exists
  */
 exports.getProcessRoot = function getProcessRoot() {
-    let workingDirectory = process.cwd();
-    const currentFolder = path.join(workingDirectory, 'current');
-    try {
-        const folderInfo = fs.statSync(currentFolder);
-        if (folderInfo.isDirectory()) {
-            workingDirectory = currentFolder;
-        }
-    } catch {
-        // No-op - continue with normal working directory
+  let workingDirectory = process.cwd();
+  const currentFolder = path.join(workingDirectory, 'current');
+  try {
+    const folderInfo = fs.statSync(currentFolder);
+    if (folderInfo.isDirectory()) {
+      workingDirectory = currentFolder;
     }
-    try {
-        return findRoot(workingDirectory);
-    } catch {
-        return;
-    }
+  } catch {
+    // No-op - continue with normal working directory
+  }
+  try {
+    return findRoot(workingDirectory);
+  } catch {
+    return;
+  }
 };

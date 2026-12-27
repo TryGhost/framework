@@ -22,19 +22,19 @@ import { randomBytes } from 'node:crypto';
  * @returns
  */
 export function create(typeOrLength?: string | number): string {
-    let bytes;
-    let length;
+  let bytes;
+  let length;
 
-    if (typeof typeOrLength === 'number' && Number.isInteger(typeOrLength)) {
-        bytes = Math.ceil(typeOrLength / 2);
-        length = typeOrLength;
-    } else if (typeOrLength === 'content') {
-        bytes = 13;
-        length = 26;
-    } else {
-        bytes = 32;
-        length = 64;
-    }
+  if (typeof typeOrLength === 'number' && Number.isInteger(typeOrLength)) {
+    bytes = Math.ceil(typeOrLength / 2);
+    length = typeOrLength;
+  } else if (typeOrLength === 'content') {
+    bytes = 13;
+    length = 26;
+  } else {
+    bytes = 32;
+    length = 64;
+  }
 
-    return randomBytes(bytes).toString('hex').slice(0, length);
+  return randomBytes(bytes).toString('hex').slice(0, length);
 }

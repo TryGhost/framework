@@ -5,10 +5,10 @@ const tpl = require('@tryghost/tpl');
 const errors = require('@tryghost/errors');
 
 const messages = {
-    validationFailed: 'Validation ({validationName}) failed for {key}',
-    validationFailedTypes: {
-        isLength: 'Value in [{tableName}.{key}] exceeds maximum length of {max} characters.',
-    },
+  validationFailed: 'Validation ({validationName}) failed for {key}',
+  validationFailedTypes: {
+    isLength: 'Value in [{tableName}.{key}] exceeds maximum length of {max} characters.',
+  },
 };
 
 /**
@@ -33,56 +33,56 @@ const messages = {
  * @return {Array} returns an Array including the found validation errors (empty if none found);
  */
 function validate(value, key, validations, tableName) {
-    const validationErrors = [];
-    let message;
-    value = _.toString(value);
+  const validationErrors = [];
+  let message;
+  value = _.toString(value);
 
-    _.each(validations, (validationOptions, validationName) => {
-        let goodResult = true;
+  _.each(validations, (validationOptions, validationName) => {
+    let goodResult = true;
 
-        if (_.isBoolean(validationOptions)) {
-            goodResult = validationOptions;
-            validationOptions = [];
-        } else if (!_.isArray(validationOptions)) {
-            validationOptions = [validationOptions];
-        }
+    if (_.isBoolean(validationOptions)) {
+      goodResult = validationOptions;
+      validationOptions = [];
+    } else if (!_.isArray(validationOptions)) {
+      validationOptions = [validationOptions];
+    }
 
-        validationOptions.unshift(value);
+    validationOptions.unshift(value);
 
-        // equivalent of validator.isSomething(option1, option2)
-        if (validator[validationName].apply(validator, validationOptions) !== goodResult) {
-            // CASE: You can define specific messages for validators e.g. isLength
-            if (_.has(messages.validationFailedTypes, validationName)) {
-                message = tpl(
-                    messages.validationFailedTypes[validationName],
-                    _.merge(
-                        {
-                            validationName: validationName,
-                            key: key,
-                            tableName: tableName,
-                        },
-                        validationOptions[1],
-                    ),
-                );
-            } else {
-                message = tpl(messages.validationFailed, {
-                    validationName: validationName,
-                    key: key,
-                });
-            }
+    // equivalent of validator.isSomething(option1, option2)
+    if (validator[validationName].apply(validator, validationOptions) !== goodResult) {
+      // CASE: You can define specific messages for validators e.g. isLength
+      if (_.has(messages.validationFailedTypes, validationName)) {
+        message = tpl(
+          messages.validationFailedTypes[validationName],
+          _.merge(
+            {
+              validationName: validationName,
+              key: key,
+              tableName: tableName,
+            },
+            validationOptions[1],
+          ),
+        );
+      } else {
+        message = tpl(messages.validationFailed, {
+          validationName: validationName,
+          key: key,
+        });
+      }
 
-            validationErrors.push(
-                new errors.ValidationError({
-                    message: message,
-                    context: `${tableName}.${key}`,
-                }),
-            );
-        }
+      validationErrors.push(
+        new errors.ValidationError({
+          message: message,
+          context: `${tableName}.${key}`,
+        }),
+      );
+    }
 
-        validationOptions.shift();
-    });
+    validationOptions.shift();
+  });
 
-    return validationErrors;
+  return validationErrors;
 }
 
 module.exports = validate;

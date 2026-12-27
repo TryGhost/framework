@@ -13,8 +13,8 @@ export declare function pipeline(tasks: Task[], ...args: unknown[]): Promise<any
  * and every task must accept the given arguments.
  */
 export declare function sequence<Args extends unknown[], T extends (...args: Args) => unknown>(
-    tasks: readonly T[],
-    ...args: Args
+  tasks: readonly T[],
+  ...args: Args
 ): Promise<Array<Awaited<ReturnType<T>>>>;
 
 /**
@@ -22,6 +22,6 @@ export declare function sequence<Args extends unknown[], T extends (...args: Arg
  * Resolves to the results in input order. Tasks may return different types.
  */
 export declare function pool<T extends () => unknown>(
-    tasks: readonly T[],
-    maxConcurrent: number,
+  tasks: readonly T[],
+  maxConcurrent: number,
 ): Promise<Array<Awaited<ReturnType<T>>>>;

@@ -21,15 +21,15 @@ const { registryKey } = require('./registry');
  * register an instance without loading this file.
  */
 function createMetrics() {
-    // Metrics piggy-backs on logging config for transport configuration
-    let loggingConfig;
-    try {
-        loggingConfig = require(path.join(getProcessRoot(), 'loggingrc'));
-    } catch {
-        loggingConfig = {};
-    }
+  // Metrics piggy-backs on logging config for transport configuration
+  let loggingConfig;
+  try {
+    loggingConfig = require(path.join(getProcessRoot(), 'loggingrc'));
+  } catch {
+    loggingConfig = {};
+  }
 
-    return new GhostMetrics(loggingConfig);
+  return new GhostMetrics(loggingConfig);
 }
 
 module.exports = globalThis[registryKey] || (globalThis[registryKey] = createMetrics());
@@ -43,5 +43,5 @@ module.exports.GhostMetrics = GhostMetrics;
  * instance must clear it explicitly.
  */
 module.exports.resetForTesting = function resetForTesting() {
-    delete globalThis[registryKey];
+  delete globalThis[registryKey];
 };
