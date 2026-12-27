@@ -9,235 +9,235 @@ const ElasticSearch = require('../lib/legacy/ElasticSearch');
 
 const EXPECTED_ELASTICSEARCH_MAJOR = 8;
 const elasticsearchPackage = JSON.parse(
-    fs.readFileSync(
-        path.join(path.dirname(require.resolve('@elastic/elasticsearch')), 'package.json'),
-        'utf8',
-    ),
+  fs.readFileSync(
+    path.join(path.dirname(require.resolve('@elastic/elasticsearch')), 'package.json'),
+    'utf8',
+  ),
 );
 
 const testClientConfig = {
-    node: 'http://test-elastic-client',
-    auth: {
-        username: 'user',
-        password: 'pass',
-    },
+  node: 'http://test-elastic-client',
+  auth: {
+    username: 'user',
+    password: 'pass',
+  },
 };
 
 const indexConfig = {
-    index: 'test-index',
-    pipeline: 'test-pipeline',
+  index: 'test-index',
+  pipeline: 'test-pipeline',
 };
 
 describe('ElasticSearch', function () {
-    afterEach(function () {
-        sandbox.restore();
+  afterEach(function () {
+    sandbox.restore();
+  });
+
+  it(`Uses @elastic/elasticsearch v${EXPECTED_ELASTICSEARCH_MAJOR}`, function () {
+    const installedMajor = Number(elasticsearchPackage.version.split('.')[0]);
+    assert.equal(
+      installedMajor,
+      EXPECTED_ELASTICSEARCH_MAJOR,
+      `Expected @elastic/elasticsearch v${EXPECTED_ELASTICSEARCH_MAJOR}, got v${elasticsearchPackage.version}`,
+    );
+  });
+
+  it('Processes client configuration', function () {
+    const es = new ElasticSearch(testClientConfig);
+
+    assert.ok(es.client);
+    assert.equal(typeof es.client.index, 'function');
+  });
+
+  it('Processes index configuration', async function () {
+    const testBody = {
+      message: 'Test data!',
+    };
+
+    const indexStub = sandbox.stub(Client.prototype, 'index').callsFake((data) => {
+      assert.ok(data.body);
+      assert.deepEqual(data.body, testBody);
+      assert.equal(data.index, indexConfig.index);
+      assert.equal(data.pipeline, indexConfig.pipeline);
     });
 
-    it(`Uses @elastic/elasticsearch v${EXPECTED_ELASTICSEARCH_MAJOR}`, function () {
-        const installedMajor = Number(elasticsearchPackage.version.split('.')[0]);
-        assert.equal(
-            installedMajor,
-            EXPECTED_ELASTICSEARCH_MAJOR,
-            `Expected @elastic/elasticsearch v${EXPECTED_ELASTICSEARCH_MAJOR}, got v${elasticsearchPackage.version}`,
-        );
+    const es = new ElasticSearch(testClientConfig);
+    await es.index(testBody, indexConfig);
+
+    assert.equal(indexStub.called, true);
+  });
+
+  it('Calls index on valid events', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const indexStub = sandbox.stub(Client.prototype, 'index');
+
+    await es.index(
+      {
+        message: 'test',
+      },
+      indexConfig,
+    );
+
+    assert.equal(indexStub.callCount, 1);
+  });
+
+  it('Does not index invalid events', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const indexStub = sandbox.stub(Client.prototype, 'index');
+
+    await es.index('not an object', indexConfig);
+
+    assert.equal(indexStub.callCount, 0);
+  });
+
+  it('Uses index config as a string', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const indexStub = sandbox.stub(Client.prototype, 'index').callsFake((data) => {
+      assert.equal(data.index, indexConfig.index);
     });
 
-    it('Processes client configuration', function () {
-        const es = new ElasticSearch(testClientConfig);
+    await es.index(
+      {
+        message: 'Test data',
+      },
+      indexConfig.index,
+    );
 
-        assert.ok(es.client);
-        assert.equal(typeof es.client.index, 'function');
+    assert.equal(indexStub.callCount, 1);
+  });
+
+  it('Catches index failures without throwing', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    sandbox.stub(Client.prototype, 'index').rejects(new Error('boom'));
+
+    await assert.doesNotReject(async () => {
+      await es.index({ message: 'Test data' }, indexConfig);
+    });
+  });
+
+  it('Ships a batch of events in a single bulk request', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
+
+    await es.bulk([
+      { index: 'metrics-cache-hit', document: { value: 1 } },
+      { index: 'metrics-cache-miss', document: { value: 2 } },
+    ]);
+
+    assert.equal(bulkStub.callCount, 1);
+    assert.deepEqual(bulkStub.firstCall.args[0].operations, [
+      { create: { _index: 'metrics-cache-hit' } },
+      { value: 1 },
+      { create: { _index: 'metrics-cache-miss' } },
+      { value: 2 },
+    ]);
+  });
+
+  it('Does not send a bulk request for an empty or invalid batch', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const bulkStub = sandbox.stub(Client.prototype, 'bulk');
+
+    await es.bulk([]);
+    await es.bulk(undefined);
+    await es.bulk([
+      { index: 'metrics-test', document: 'not an object' },
+      { index: 'metrics-test', document: null },
+    ]);
+
+    assert.equal(bulkStub.callCount, 0);
+  });
+
+  it('Skips invalid documents but ships the rest of the batch', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
+
+    await es.bulk([
+      { index: 'metrics-test', document: 'not an object' },
+      { index: 'metrics-test', document: { value: 1 } },
+    ]);
+
+    assert.equal(bulkStub.callCount, 1);
+    assert.deepEqual(bulkStub.firstCall.args[0].operations, [
+      { create: { _index: 'metrics-test' } },
+      { value: 1 },
+    ]);
+  });
+
+  it('Splits bulk requests by serialized size and skips oversized documents', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
+    const originalByteLength = Buffer.byteLength;
+
+    sandbox.stub(Buffer, 'byteLength').callsFake((value) => {
+      if (value.includes('"size":"large"')) {
+        return 60 * 1024 * 1024;
+      }
+
+      if (value.includes('"size":"oversized"')) {
+        return 100 * 1024 * 1024;
+      }
+
+      return originalByteLength(value);
     });
 
-    it('Processes index configuration', async function () {
-        const testBody = {
-            message: 'Test data!',
-        };
+    await es.bulk([
+      { index: 'metrics-test', document: { size: 'large', value: 1 } },
+      { index: 'metrics-test', document: { size: 'large', value: 2 } },
+      { index: 'metrics-test', document: { size: 'oversized' } },
+      { index: 'metrics-test', document: { value: 3 } },
+    ]);
 
-        const indexStub = sandbox.stub(Client.prototype, 'index').callsFake((data) => {
-            assert.ok(data.body);
-            assert.deepEqual(data.body, testBody);
-            assert.equal(data.index, indexConfig.index);
-            assert.equal(data.pipeline, indexConfig.pipeline);
-        });
+    assert.equal(bulkStub.callCount, 2);
+    assert.deepEqual(
+      bulkStub.firstCall.args[0].operations.filter((_, index) => index % 2 === 1),
+      [{ size: 'large', value: 1 }],
+    );
+    assert.deepEqual(
+      bulkStub.secondCall.args[0].operations.filter((_, index) => index % 2 === 1),
+      [{ size: 'large', value: 2 }, { value: 3 }],
+    );
+  });
 
-        const es = new ElasticSearch(testClientConfig);
-        await es.index(testBody, indexConfig);
+  it('Skips an unserializable bulk document without dropping its neighbours', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
+    const circular = {};
+    circular.self = circular;
 
-        assert.equal(indexStub.called, true);
+    await es.bulk([
+      { index: 'metrics-test', document: { value: 1 } },
+      { index: 'metrics-test', document: circular },
+      { index: 'metrics-test', document: { value: 2 } },
+    ]);
+
+    assert.equal(bulkStub.callCount, 1);
+    assert.deepEqual(
+      bulkStub.firstCall.args[0].operations.filter((_, index) => index % 2 === 1),
+      [{ value: 1 }, { value: 2 }],
+    );
+  });
+
+  it('Catches bulk failures without throwing', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    sandbox.stub(Client.prototype, 'bulk').rejects(new Error('boom'));
+
+    await assert.doesNotReject(async () => {
+      await es.bulk([{ index: 'metrics-test', document: { value: 1 } }]);
+    });
+  });
+
+  it('Does not throw on partial bulk failures', async function () {
+    const es = new ElasticSearch(testClientConfig);
+    sandbox.stub(Client.prototype, 'bulk').resolves({
+      errors: true,
+      items: [{ create: { error: { reason: 'mapper_parsing_exception' } } }, { create: {} }],
     });
 
-    it('Calls index on valid events', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const indexStub = sandbox.stub(Client.prototype, 'index');
-
-        await es.index(
-            {
-                message: 'test',
-            },
-            indexConfig,
-        );
-
-        assert.equal(indexStub.callCount, 1);
+    await assert.doesNotReject(async () => {
+      await es.bulk([
+        { index: 'metrics-test', document: { value: 'a' } },
+        { index: 'metrics-test', document: { value: 1 } },
+      ]);
     });
-
-    it('Does not index invalid events', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const indexStub = sandbox.stub(Client.prototype, 'index');
-
-        await es.index('not an object', indexConfig);
-
-        assert.equal(indexStub.callCount, 0);
-    });
-
-    it('Uses index config as a string', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const indexStub = sandbox.stub(Client.prototype, 'index').callsFake((data) => {
-            assert.equal(data.index, indexConfig.index);
-        });
-
-        await es.index(
-            {
-                message: 'Test data',
-            },
-            indexConfig.index,
-        );
-
-        assert.equal(indexStub.callCount, 1);
-    });
-
-    it('Catches index failures without throwing', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        sandbox.stub(Client.prototype, 'index').rejects(new Error('boom'));
-
-        await assert.doesNotReject(async () => {
-            await es.index({ message: 'Test data' }, indexConfig);
-        });
-    });
-
-    it('Ships a batch of events in a single bulk request', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
-
-        await es.bulk([
-            { index: 'metrics-cache-hit', document: { value: 1 } },
-            { index: 'metrics-cache-miss', document: { value: 2 } },
-        ]);
-
-        assert.equal(bulkStub.callCount, 1);
-        assert.deepEqual(bulkStub.firstCall.args[0].operations, [
-            { create: { _index: 'metrics-cache-hit' } },
-            { value: 1 },
-            { create: { _index: 'metrics-cache-miss' } },
-            { value: 2 },
-        ]);
-    });
-
-    it('Does not send a bulk request for an empty or invalid batch', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const bulkStub = sandbox.stub(Client.prototype, 'bulk');
-
-        await es.bulk([]);
-        await es.bulk(undefined);
-        await es.bulk([
-            { index: 'metrics-test', document: 'not an object' },
-            { index: 'metrics-test', document: null },
-        ]);
-
-        assert.equal(bulkStub.callCount, 0);
-    });
-
-    it('Skips invalid documents but ships the rest of the batch', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
-
-        await es.bulk([
-            { index: 'metrics-test', document: 'not an object' },
-            { index: 'metrics-test', document: { value: 1 } },
-        ]);
-
-        assert.equal(bulkStub.callCount, 1);
-        assert.deepEqual(bulkStub.firstCall.args[0].operations, [
-            { create: { _index: 'metrics-test' } },
-            { value: 1 },
-        ]);
-    });
-
-    it('Splits bulk requests by serialized size and skips oversized documents', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
-        const originalByteLength = Buffer.byteLength;
-
-        sandbox.stub(Buffer, 'byteLength').callsFake((value) => {
-            if (value.includes('"size":"large"')) {
-                return 60 * 1024 * 1024;
-            }
-
-            if (value.includes('"size":"oversized"')) {
-                return 100 * 1024 * 1024;
-            }
-
-            return originalByteLength(value);
-        });
-
-        await es.bulk([
-            { index: 'metrics-test', document: { size: 'large', value: 1 } },
-            { index: 'metrics-test', document: { size: 'large', value: 2 } },
-            { index: 'metrics-test', document: { size: 'oversized' } },
-            { index: 'metrics-test', document: { value: 3 } },
-        ]);
-
-        assert.equal(bulkStub.callCount, 2);
-        assert.deepEqual(
-            bulkStub.firstCall.args[0].operations.filter((_, index) => index % 2 === 1),
-            [{ size: 'large', value: 1 }],
-        );
-        assert.deepEqual(
-            bulkStub.secondCall.args[0].operations.filter((_, index) => index % 2 === 1),
-            [{ size: 'large', value: 2 }, { value: 3 }],
-        );
-    });
-
-    it('Skips an unserializable bulk document without dropping its neighbours', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        const bulkStub = sandbox.stub(Client.prototype, 'bulk').resolves({ errors: false });
-        const circular = {};
-        circular.self = circular;
-
-        await es.bulk([
-            { index: 'metrics-test', document: { value: 1 } },
-            { index: 'metrics-test', document: circular },
-            { index: 'metrics-test', document: { value: 2 } },
-        ]);
-
-        assert.equal(bulkStub.callCount, 1);
-        assert.deepEqual(
-            bulkStub.firstCall.args[0].operations.filter((_, index) => index % 2 === 1),
-            [{ value: 1 }, { value: 2 }],
-        );
-    });
-
-    it('Catches bulk failures without throwing', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        sandbox.stub(Client.prototype, 'bulk').rejects(new Error('boom'));
-
-        await assert.doesNotReject(async () => {
-            await es.bulk([{ index: 'metrics-test', document: { value: 1 } }]);
-        });
-    });
-
-    it('Does not throw on partial bulk failures', async function () {
-        const es = new ElasticSearch(testClientConfig);
-        sandbox.stub(Client.prototype, 'bulk').resolves({
-            errors: true,
-            items: [{ create: { error: { reason: 'mapper_parsing_exception' } } }, { create: {} }],
-        });
-
-        await assert.doesNotReject(async () => {
-            await es.bulk([
-                { index: 'metrics-test', document: { value: 'a' } },
-                { index: 'metrics-test', document: { value: 1 } },
-            ]);
-        });
-    });
+  });
 });

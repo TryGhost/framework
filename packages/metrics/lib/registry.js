@@ -16,7 +16,7 @@ const registryKey = Symbol.for(`@tryghost/metrics@${parseInt(version, 10)}`);
  * @returns {object | undefined}
  */
 function getInstance() {
-    return globalThis[registryKey];
+  return globalThis[registryKey];
 }
 
 /**
@@ -31,21 +31,21 @@ function getInstance() {
  * @returns {object} The registered instance
  */
 function setInstance(instance) {
-    if (instance === null || typeof instance !== 'object') {
-        throw new TypeError('@tryghost/metrics: setInstance() requires a metrics instance');
-    }
+  if (instance === null || typeof instance !== 'object') {
+    throw new TypeError('@tryghost/metrics: setInstance() requires a metrics instance');
+  }
 
-    const existing = globalThis[registryKey];
+  const existing = globalThis[registryKey];
 
-    if (existing && existing !== instance) {
-        throw new Error(
-            '@tryghost/metrics: setInstance() was called after a different metrics instance was created for this process. ' +
-                "Call setInstance() before anything requires '@tryghost/metrics'.",
-        );
-    }
+  if (existing && existing !== instance) {
+    throw new Error(
+      '@tryghost/metrics: setInstance() was called after a different metrics instance was created for this process. ' +
+        "Call setInstance() before anything requires '@tryghost/metrics'.",
+    );
+  }
 
-    globalThis[registryKey] = instance;
-    return instance;
+  globalThis[registryKey] = instance;
+  return instance;
 }
 
 module.exports = { registryKey, getInstance, setInstance };

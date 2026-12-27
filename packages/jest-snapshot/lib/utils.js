@@ -5,10 +5,10 @@
  * @returns {String}
  */
 module.exports.makeMessageFromMatchMessage = function makeMessageFromMatchMessage(
-    message,
-    errorMessage,
+  message,
+  errorMessage,
 ) {
-    const messageLines = message.split('\n');
-    messageLines.splice(0, 1, errorMessage);
-    return messageLines.join('\n');
+  const messageLines = message.split('\n');
+  messageLines.splice(0, 1, errorMessage);
+  return messageLines.join('\n');
 };

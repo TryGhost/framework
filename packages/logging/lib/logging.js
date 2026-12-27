@@ -30,18 +30,18 @@ const { registryKey } = require('./registry');
  */
 
 function createLogger() {
-    let loggingConfig;
-    try {
-        loggingConfig = require(path.join(getProcessRoot(), 'loggingrc'));
-    } catch {
-        loggingConfig = {};
-    }
+  let loggingConfig;
+  try {
+    loggingConfig = require(path.join(getProcessRoot(), 'loggingrc'));
+  } catch {
+    loggingConfig = {};
+  }
 
-    if (!isMainThread) {
-        loggingConfig.transports = ['parent'];
-    }
+  if (!isMainThread) {
+    loggingConfig.transports = ['parent'];
+  }
 
-    return new GhostLogger(loggingConfig);
+  return new GhostLogger(loggingConfig);
 }
 
 // worker_threads each get their own `globalThis`, so a worker still constructs
@@ -58,5 +58,5 @@ module.exports.GhostLogger = GhostLogger;
  * logger must clear it explicitly.
  */
 module.exports.resetForTesting = function resetForTesting() {
-    delete globalThis[registryKey];
+  delete globalThis[registryKey];
 };

@@ -3,58 +3,58 @@ const _debug = require('@tryghost/debug')._base;
 const debug = _debug('ghost-query');
 
 const addHasPostsWhere = (tableName, config) => {
-    const comparisonField = `${tableName}.id`;
+  const comparisonField = `${tableName}.id`;
 
-    return function (qb) {
-        return qb.whereIn(comparisonField, function () {
-            const innerQb = this.distinct(`${config.joinTable}.${config.joinTo}`)
-                .select()
-                .from(config.joinTable)
-                .join('posts', 'posts.id', `${config.joinTable}.post_id`)
-                .andWhere('posts.status', '=', 'published');
+  return function (qb) {
+    return qb.whereIn(comparisonField, function () {
+      const innerQb = this.distinct(`${config.joinTable}.${config.joinTo}`)
+        .select()
+        .from(config.joinTable)
+        .join('posts', 'posts.id', `${config.joinTable}.post_id`)
+        .andWhere('posts.status', '=', 'published');
 
-            debug(`QUERY has posts: ${innerQb.toSQL().sql}`);
+      debug(`QUERY has posts: ${innerQb.toSQL().sql}`);
 
-            return innerQb;
-        });
-    };
+      return innerQb;
+    });
+  };
 };
 
 /**
  * @param {import('bookshelf')} Bookshelf
  */
 const hasPosts = function hasPosts(Bookshelf) {
-    const modelPrototype = Bookshelf.Model.prototype;
+  const modelPrototype = Bookshelf.Model.prototype;
 
-    Bookshelf.Model = Bookshelf.Model.extend({
-        initialize: function () {
-            return modelPrototype.initialize.apply(this, arguments);
-        },
+  Bookshelf.Model = Bookshelf.Model.extend({
+    initialize: function () {
+      return modelPrototype.initialize.apply(this, arguments);
+    },
 
-        fetch: function () {
-            if (this.shouldHavePosts) {
-                this.query(addHasPostsWhere(_.result(this, 'tableName'), this.shouldHavePosts));
-            }
+    fetch: function () {
+      if (this.shouldHavePosts) {
+        this.query(addHasPostsWhere(_.result(this, 'tableName'), this.shouldHavePosts));
+      }
 
-            if (_debug.enabled('ghost-query')) {
-                debug('QUERY', this.query().toQuery());
-            }
+      if (_debug.enabled('ghost-query')) {
+        debug('QUERY', this.query().toQuery());
+      }
 
-            return modelPrototype.fetch.apply(this, arguments);
-        },
+      return modelPrototype.fetch.apply(this, arguments);
+    },
 
-        fetchAll: function () {
-            if (this.shouldHavePosts) {
-                this.query(addHasPostsWhere(_.result(this, 'tableName'), this.shouldHavePosts));
-            }
+    fetchAll: function () {
+      if (this.shouldHavePosts) {
+        this.query(addHasPostsWhere(_.result(this, 'tableName'), this.shouldHavePosts));
+      }
 
-            if (_debug.enabled('ghost-query')) {
-                debug('QUERY', this.query().toQuery());
-            }
+      if (_debug.enabled('ghost-query')) {
+        debug('QUERY', this.query().toQuery());
+      }
 
-            return modelPrototype.fetchAll.apply(this, arguments);
-        },
-    });
+      return modelPrototype.fetchAll.apply(this, arguments);
+    },
+  });
 };
 
 module.exports = hasPosts;

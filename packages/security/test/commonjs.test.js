@@ -1,10 +1,10 @@
 const { execFileSync } = require('node:child_process');
 
 describe('Security CommonJS compatibility', function () {
-    it('keeps lazy root getters and legacy lib entry points', function () {
-        execFileSync(process.execPath, [
-            '-e',
-            `
+  it('keeps lazy root getters and legacy lib entry points', function () {
+    execFileSync(process.execPath, [
+      '-e',
+      `
             const assert = require('node:assert/strict');
             const path = require('node:path');
             const entry = process.argv[1];
@@ -18,7 +18,7 @@ describe('Security CommonJS compatibility', function () {
                 assert.equal(security[name], require(file));
             }
         `,
-            require.resolve('../'),
-        ]);
-    });
+      require.resolve('../'),
+    ]);
+  });
 });

@@ -6,10 +6,10 @@
  * @returns {{name: 'legacy' | 'fetch', config: object}}
  */
 module.exports = function splitImplementation(clientConfig) {
-    const { implementation, ...config } = clientConfig;
+  const { implementation, ...config } = clientConfig;
 
-    return {
-        name: implementation === 'fetch' ? 'fetch' : 'legacy',
-        config,
-    };
+  return {
+    name: implementation === 'fetch' ? 'fetch' : 'legacy',
+    config,
+  };
 };

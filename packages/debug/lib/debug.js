@@ -10,22 +10,22 @@ const debug = require('debug');
  * @return {Function}
  */
 module.exports = function initDebug(name) {
-    const parentPath = rootUtils.getCallerRoot();
-    let alias;
+  const parentPath = rootUtils.getCallerRoot();
+  let alias;
 
-    try {
-        const pkg = require(parentPath + '/package.json');
+  try {
+    const pkg = require(parentPath + '/package.json');
 
-        if (pkg.alias) {
-            alias = pkg.alias;
-        } else {
-            alias = pkg.name;
-        }
-    } catch {
-        alias = 'undefined';
+    if (pkg.alias) {
+      alias = pkg.alias;
+    } else {
+      alias = pkg.name;
     }
+  } catch {
+    alias = 'undefined';
+  }
 
-    return debug(alias + ':' + name);
+  return debug(alias + ':' + name);
 };
 
 module.exports._base = debug;

@@ -3,32 +3,32 @@ const debug = require('@tryghost/debug')('logging:http-stream');
 const GhostError = require('@tryghost/errors');
 
 class HttpStream {
-    constructor(config) {
-        this.config = config;
+  constructor(config) {
+    this.config = config;
+  }
+
+  async write(data) {
+    try {
+      if (typeof data !== 'object') {
+        throw new GhostError.IncorrectUsageError({
+          message: 'Type Error: Http transport requires log data to be an object',
+        });
+      }
+
+      const options = {
+        ...this.config,
+        method: 'POST',
+        json: data,
+      };
+      const { url } = options;
+      delete options.url;
+
+      return await request(url, options);
+    } catch (error) {
+      debug('Failed to ship log', error.message);
+      return false;
     }
-
-    async write(data) {
-        try {
-            if (typeof data !== 'object') {
-                throw new GhostError.IncorrectUsageError({
-                    message: 'Type Error: Http transport requires log data to be an object',
-                });
-            }
-
-            const options = {
-                ...this.config,
-                method: 'POST',
-                json: data,
-            };
-            const { url } = options;
-            delete options.url;
-
-            return await request(url, options);
-        } catch (error) {
-            debug('Failed to ship log', error.message);
-            return false;
-        }
-    }
+  }
 }
 
 module.exports = HttpStream;

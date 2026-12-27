@@ -17,19 +17,19 @@ let normalizedPort;
  * @return {Object}
  */
 const start = function start(app, port) {
-    normalizedPort = normalizePort(port);
-    server = http.createServer(app);
+  normalizedPort = normalizePort(port);
+  server = http.createServer(app);
 
-    /**
-     * Listen on provided port, on all network interfaces.
-     */
+  /**
+   * Listen on provided port, on all network interfaces.
+   */
 
-    app.set('port', normalizedPort);
-    server.listen(normalizedPort);
-    server.on('error', onError);
-    server.on('listening', onListening);
+  app.set('port', normalizedPort);
+  server.listen(normalizedPort);
+  server.on('error', onError);
+  server.on('listening', onListening);
 
-    return server;
+  return server;
 };
 
 /**
@@ -37,11 +37,11 @@ const start = function start(app, port) {
  * @param {Function} done
  */
 const stop = function stop(done) {
-    try {
-        server.close(done);
-    } catch {
-        // ignore
-    }
+  try {
+    server.close(done);
+  } catch {
+    // ignore
+  }
 };
 
 /**
@@ -54,19 +54,19 @@ const stop = function stop(done) {
  * @return {Number|String|Boolean}
  */
 function normalizePort(val) {
-    const portVal = parseInt(val, 10);
+  const portVal = parseInt(val, 10);
 
-    if (isNaN(portVal)) {
-        // CASE: Named pipe
-        return val;
-    }
+  if (isNaN(portVal)) {
+    // CASE: Named pipe
+    return val;
+  }
 
-    if (portVal >= 0) {
-        // port number
-        return portVal;
-    }
+  if (portVal >= 0) {
+    // port number
+    return portVal;
+  }
 
-    return false;
+  return false;
 }
 
 /**
@@ -78,36 +78,36 @@ function normalizePort(val) {
  * @param {Error} error
  */
 function onError(error) {
-    if (error.syscall !== 'listen') {
-        throw error;
-    }
+  if (error.syscall !== 'listen') {
+    throw error;
+  }
 
-    const bind =
-        typeof normalizedPort === 'string' ? `Pipe ${normalizedPort}` : `Port ${normalizedPort}`;
+  const bind =
+    typeof normalizedPort === 'string' ? `Pipe ${normalizedPort}` : `Port ${normalizedPort}`;
 
-    // handle specific listen errors with friendly messages
-    switch (error.code) {
-        case 'EACCES':
-            logging.error(`${bind} requires elevated privileges`);
-            process.exit(1);
-            break;
-        case 'EADDRINUSE':
-            logging.error(`${bind} is already in use`);
-            process.exit(1);
-            break;
-        default:
-            throw error;
-    }
+  // handle specific listen errors with friendly messages
+  switch (error.code) {
+    case 'EACCES':
+      logging.error(`${bind} requires elevated privileges`);
+      process.exit(1);
+      break;
+    case 'EADDRINUSE':
+      logging.error(`${bind} is already in use`);
+      process.exit(1);
+      break;
+    default:
+      throw error;
+  }
 }
 
 /**
  * @description Event handler for HTTP server "listening" event.
  */
 function onListening() {
-    const addr = server.address();
-    const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port;
-    debug('Server ready');
-    logging.info(`Listening on ${bind} \n`);
+  const addr = server.address();
+  const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port;
+  debug('Server ready');
+  logging.info(`Listening on ${bind} \n`);
 }
 
 module.exports.start = start;

@@ -7,8 +7,8 @@ const errors = require('@tryghost/errors');
 const tpl = require('@tryghost/tpl');
 
 const messages = {
-    pageNotFound: 'Page not found',
-    couldNotUnderstandRequest: 'Could not understand request.',
+  pageNotFound: 'Page not found',
+  couldNotUnderstandRequest: 'Could not understand request.',
 };
 
 let defaults;
@@ -23,31 +23,31 @@ let paginationUtils;
 // row, so count(*) is both safe and materially faster. Walking knex's AST
 // instead of the compiled SQL gives us exactly this scoping for free.
 function hasMultiTableSource(queryBuilder) {
-    for (const statement of queryBuilder._statements) {
-        // Any outer join duplicates the base row set.
-        if (statement.grouping === 'join') {
-            return true;
-        }
-        // UNION combines multiple SELECTs — the outer row set comes
-        // from more than one source, so count(*) is unsafe.
-        if (statement.grouping === 'union') {
-            return true;
-        }
+  for (const statement of queryBuilder._statements) {
+    // Any outer join duplicates the base row set.
+    if (statement.grouping === 'join') {
+      return true;
     }
+    // UNION combines multiple SELECTs — the outer row set comes
+    // from more than one source, so count(*) is unsafe.
+    if (statement.grouping === 'union') {
+      return true;
+    }
+  }
 
-    // For a bookshelf Model the outer FROM is normally a plain table name
-    // string. Anything else — a QueryBuilder (derived table) or a Raw (eg.
-    // `fromRaw('a, b')`) — can carry duplicate-producing shape that we can't
-    // introspect further, so treat it as multi-source.
-    const table = queryBuilder._single.table;
-    if (table && typeof table !== 'string') {
-        return true;
-    }
-    if (typeof table === 'string' && table.includes(',')) {
-        return true;
-    }
+  // For a bookshelf Model the outer FROM is normally a plain table name
+  // string. Anything else — a QueryBuilder (derived table) or a Raw (eg.
+  // `fromRaw('a, b')`) — can carry duplicate-producing shape that we can't
+  // introspect further, so treat it as multi-source.
+  const table = queryBuilder._single.table;
+  if (table && typeof table !== 'string') {
+    return true;
+  }
+  if (typeof table === 'string' && table.includes(',')) {
+    return true;
+  }
 
-    return false;
+  return false;
 }
 
 /**
@@ -59,8 +59,8 @@ function hasMultiTableSource(queryBuilder) {
  * @property {Number|String} `limit` \- no. results per page (default: 15)
  */
 defaults = {
-    page: 1,
-    limit: 15,
+  page: 1,
+  limit: 15,
 };
 
 /**
@@ -68,89 +68,89 @@ defaults = {
  * @api private
  */
 paginationUtils = {
-    hasMultiTableSource: hasMultiTableSource,
-    /**
-     * ### Parse Options
-     * Take the given options and ensure they are valid pagination options, else use the defaults
-     * @param {Object} options
-     * @returns {Object} options sanitised for pagination
-     */
-    parseOptions: function parseOptions(options) {
-        options = _.defaults(options || {}, defaults);
+  hasMultiTableSource: hasMultiTableSource,
+  /**
+   * ### Parse Options
+   * Take the given options and ensure they are valid pagination options, else use the defaults
+   * @param {Object} options
+   * @returns {Object} options sanitised for pagination
+   */
+  parseOptions: function parseOptions(options) {
+    options = _.defaults(options || {}, defaults);
 
-        if (options.limit !== 'all') {
-            options.limit = parseInt(options.limit, 10) || defaults.limit;
-        }
+    if (options.limit !== 'all') {
+      options.limit = parseInt(options.limit, 10) || defaults.limit;
+    }
 
-        options.page = parseInt(options.page, 10) || defaults.page;
+    options.page = parseInt(options.page, 10) || defaults.page;
 
-        return options;
-    },
-    /**
-     * ### Query
-     * Apply the necessary parameters to paginate the query
-     * @param {Bookshelf['Model']} model
-     * @param {Object} options
-     */
-    addLimitAndOffset: function addLimitAndOffset(model, options) {
-        if (_.isNumber(options.limit)) {
-            model.query('limit', options.limit).query('offset', options.limit * (options.page - 1));
-        }
-    },
+    return options;
+  },
+  /**
+   * ### Query
+   * Apply the necessary parameters to paginate the query
+   * @param {Bookshelf['Model']} model
+   * @param {Object} options
+   */
+  addLimitAndOffset: function addLimitAndOffset(model, options) {
+    if (_.isNumber(options.limit)) {
+      model.query('limit', options.limit).query('offset', options.limit * (options.page - 1));
+    }
+  },
 
-    /**
-     * ### Format Response
-     * Takes the no. items returned and original options and calculates all of the pagination meta data
-     * @param {Number} totalItems
-     * @param {Object} options
-     * @returns {pagination} pagination metadata
-     */
-    formatResponse: function formatResponse(totalItems, options) {
-        const calcPages = Math.ceil(totalItems / options.limit) || 0;
+  /**
+   * ### Format Response
+   * Takes the no. items returned and original options and calculates all of the pagination meta data
+   * @param {Number} totalItems
+   * @param {Object} options
+   * @returns {pagination} pagination metadata
+   */
+  formatResponse: function formatResponse(totalItems, options) {
+    const calcPages = Math.ceil(totalItems / options.limit) || 0;
 
-        const pagination = {
-            page: options.page || defaults.page,
-            limit: options.limit,
-            pages: calcPages === 0 ? 1 : calcPages,
-            total: totalItems,
-            next: null,
-            prev: null,
-        };
+    const pagination = {
+      page: options.page || defaults.page,
+      limit: options.limit,
+      pages: calcPages === 0 ? 1 : calcPages,
+      total: totalItems,
+      next: null,
+      prev: null,
+    };
 
-        if (pagination.pages > 1) {
-            if (pagination.page === 1) {
-                pagination.next = pagination.page + 1;
-            } else if (pagination.page === pagination.pages) {
-                pagination.prev = pagination.page - 1;
-            } else {
-                pagination.next = pagination.page + 1;
-                pagination.prev = pagination.page - 1;
-            }
-        }
+    if (pagination.pages > 1) {
+      if (pagination.page === 1) {
+        pagination.next = pagination.page + 1;
+      } else if (pagination.page === pagination.pages) {
+        pagination.prev = pagination.page - 1;
+      } else {
+        pagination.next = pagination.page + 1;
+        pagination.prev = pagination.page - 1;
+      }
+    }
 
-        return pagination;
-    },
+    return pagination;
+  },
 
-    /**
-     *
-     * @param {Bookshelf['Model']} model instance of Bookshelf model
-     * @param {string} propertyName property to be inspected and included in the relation
-     */
-    handleRelation: function handleRelation(model, propertyName) {
-        const tableName = _.result(model.constructor.prototype, 'tableName');
+  /**
+   *
+   * @param {Bookshelf['Model']} model instance of Bookshelf model
+   * @param {string} propertyName property to be inspected and included in the relation
+   */
+  handleRelation: function handleRelation(model, propertyName) {
+    const tableName = _.result(model.constructor.prototype, 'tableName');
 
-        const targetTable = propertyName.includes('.') && propertyName.split('.')[0];
+    const targetTable = propertyName.includes('.') && propertyName.split('.')[0];
 
-        if (targetTable && targetTable !== tableName) {
-            if (!model.eagerLoad) {
-                model.eagerLoad = [];
-            }
+    if (targetTable && targetTable !== tableName) {
+      if (!model.eagerLoad) {
+        model.eagerLoad = [];
+      }
 
-            if (!model.eagerLoad.includes(targetTable)) {
-                model.eagerLoad.push(targetTable);
-            }
-        }
-    },
+      if (!model.eagerLoad.includes(targetTable)) {
+        model.eagerLoad.push(targetTable);
+      }
+    }
+  },
 };
 
 // ## Object Definitions
@@ -187,139 +187,137 @@ paginationUtils = {
  * @param {Bookshelf} bookshelf \- the instance to plug into
  */
 const pagination = function pagination(bookshelf) {
-    // Extend updates the first object passed to it, no need for an assignment
-    _.extend(bookshelf.Model.prototype, {
-        /**
-         * ### Fetch page
-         * A `fetch` extension to get a paginated set of items from a collection
-         *
-         * We trigger two queries:
-         * 1. count query to know how many pages left (important: we don't attach any group/order statements!)
-         * 2. the actualy fetch query with limit and page property
-         *
-         * @param {Object} options
-         * @returns {Promise<paginatedResult>} set of results + pagination metadata
-         */
-        fetchPage: function fetchPage(options) {
-            // Setup pagination options
-            options = paginationUtils.parseOptions(options);
+  // Extend updates the first object passed to it, no need for an assignment
+  _.extend(bookshelf.Model.prototype, {
+    /**
+     * ### Fetch page
+     * A `fetch` extension to get a paginated set of items from a collection
+     *
+     * We trigger two queries:
+     * 1. count query to know how many pages left (important: we don't attach any group/order statements!)
+     * 2. the actualy fetch query with limit and page property
+     *
+     * @param {Object} options
+     * @returns {Promise<paginatedResult>} set of results + pagination metadata
+     */
+    fetchPage: function fetchPage(options) {
+      // Setup pagination options
+      options = paginationUtils.parseOptions(options);
 
-            // Get the table name and idAttribute for this model
-            const tableName = _.result(this.constructor.prototype, 'tableName');
+      // Get the table name and idAttribute for this model
+      const tableName = _.result(this.constructor.prototype, 'tableName');
 
-            const idAttribute = _.result(this.constructor.prototype, 'idAttribute');
-            const self = this;
+      const idAttribute = _.result(this.constructor.prototype, 'idAttribute');
+      const self = this;
 
-            // #### Pre count clauses
-            // Add any where or join clauses which need to be included with the aggregate query
+      // #### Pre count clauses
+      // Add any where or join clauses which need to be included with the aggregate query
 
-            // Clone the base query & set up a promise to get the count of total items in the full set
-            // Necessary due to lack of support for `count distinct` in bookshelf's count()
-            // Skipped if limit='all' as we can use the length of the fetched data set
-            let countPromise = Promise.resolve();
-            if (options.limit !== 'all') {
-                const countQuery = this.query().clone();
+      // Clone the base query & set up a promise to get the count of total items in the full set
+      // Necessary due to lack of support for `count distinct` in bookshelf's count()
+      // Skipped if limit='all' as we can use the length of the fetched data set
+      let countPromise = Promise.resolve();
+      if (options.limit !== 'all') {
+        const countQuery = this.query().clone();
 
-                if (options.transacting) {
-                    countQuery.transacting(options.transacting);
-                }
+        if (options.transacting) {
+          countQuery.transacting(options.transacting);
+        }
 
-                countQuery.clear('select');
-                // Skipping distinct for simple queries where we know result rows are unique.
-                // useBasicCount forces count(*) even for multi-table queries, for callers
-                // that know their result set is unique.
-                if (options.useBasicCount || !hasMultiTableSource(countQuery)) {
-                    countPromise = countQuery.select(bookshelf.knex.raw('count(*) as aggregate'));
-                } else {
-                    countPromise = countQuery.select(
-                        bookshelf.knex.raw(
-                            'count(distinct ' + tableName + '.' + idAttribute + ') as aggregate',
-                        ),
-                    );
-                }
-            }
+        countQuery.clear('select');
+        // Skipping distinct for simple queries where we know result rows are unique.
+        // useBasicCount forces count(*) even for multi-table queries, for callers
+        // that know their result set is unique.
+        if (options.useBasicCount || !hasMultiTableSource(countQuery)) {
+          countPromise = countQuery.select(bookshelf.knex.raw('count(*) as aggregate'));
+        } else {
+          countPromise = countQuery.select(
+            bookshelf.knex.raw(
+              'count(distinct ' + tableName + '.' + idAttribute + ') as aggregate',
+            ),
+          );
+        }
+      }
 
-            return countPromise
-                .then(function (countResult) {
-                    // #### Post count clauses
-                    // Add any where or join clauses which need to NOT be included with the aggregate query
+      return countPromise
+        .then(function (countResult) {
+          // #### Post count clauses
+          // Add any where or join clauses which need to NOT be included with the aggregate query
 
-                    // Setup the pagination parameters so that we return the correct items from the set
-                    paginationUtils.addLimitAndOffset(self, options);
+          // Setup the pagination parameters so that we return the correct items from the set
+          paginationUtils.addLimitAndOffset(self, options);
 
-                    // Apply ordering options if they are present
-                    if (options.order && !_.isEmpty(options.order)) {
-                        _.forOwn(options.order, function (direction, property) {
-                            if (property === 'count.posts') {
-                                self.query('orderBy', 'count__posts', direction);
-                            } else {
-                                self.query('orderBy', property, direction);
+          // Apply ordering options if they are present
+          if (options.order && !_.isEmpty(options.order)) {
+            _.forOwn(options.order, function (direction, property) {
+              if (property === 'count.posts') {
+                self.query('orderBy', 'count__posts', direction);
+              } else {
+                self.query('orderBy', property, direction);
 
-                                paginationUtils.handleRelation(self, property);
-                            }
-                        });
-                    }
+                paginationUtils.handleRelation(self, property);
+              }
+            });
+          }
 
-                    if (options.orderRaw) {
-                        self.query((qb) => {
-                            qb.orderByRaw(options.orderRaw, options.orderRawBindings);
-                        });
-                    }
+          if (options.orderRaw) {
+            self.query((qb) => {
+              qb.orderByRaw(options.orderRaw, options.orderRawBindings);
+            });
+          }
 
-                    if (!_.isEmpty(options.eagerLoad)) {
-                        options.eagerLoad.forEach((property) =>
-                            paginationUtils.handleRelation(self, property),
-                        );
-                    }
+          if (!_.isEmpty(options.eagerLoad)) {
+            options.eagerLoad.forEach((property) => paginationUtils.handleRelation(self, property));
+          }
 
-                    if (options.groups && !_.isEmpty(options.groups)) {
-                        _.each(options.groups, function (group) {
-                            self.query('groupBy', group);
-                        });
-                    }
+          if (options.groups && !_.isEmpty(options.groups)) {
+            _.each(options.groups, function (group) {
+              self.query('groupBy', group);
+            });
+          }
 
-                    // Setup the promise to do a fetch on our collection, running the specified query
-                    // @TODO: ensure option handling is done using an explicit pick elsewhere
+          // Setup the promise to do a fetch on our collection, running the specified query
+          // @TODO: ensure option handling is done using an explicit pick elsewhere
 
-                    return self
-                        .fetchAll(_.omit(options, ['page', 'limit']))
-                        .then(function (fetchResult) {
-                            if (options.limit === 'all') {
-                                countResult = [{ aggregate: fetchResult.length }];
-                            }
+          return self
+            .fetchAll(_.omit(options, ['page', 'limit']))
+            .then(function (fetchResult) {
+              if (options.limit === 'all') {
+                countResult = [{ aggregate: fetchResult.length }];
+              }
 
-                            return {
-                                collection: fetchResult,
-                                pagination: paginationUtils.formatResponse(
-                                    countResult[0] ? countResult[0].aggregate : 0,
-                                    options,
-                                ),
-                            };
-                        })
-                        .catch(function (err) {
-                            // e.g. offset/limit reached max allowed integer value
-                            if (err.errno === 20 || err.errno === 1064) {
-                                throw new errors.NotFoundError({
-                                    message: tpl(messages.pageNotFound),
-                                });
-                            }
-
-                            throw err;
-                        });
-                })
-                .catch((err) => {
-                    // CASE: SQL syntax is incorrect
-                    if (err.errno === 1054 || err.errno === 1) {
-                        throw new errors.BadRequestError({
-                            message: tpl(messages.couldNotUnderstandRequest),
-                            err,
-                        });
-                    }
-
-                    throw err;
+              return {
+                collection: fetchResult,
+                pagination: paginationUtils.formatResponse(
+                  countResult[0] ? countResult[0].aggregate : 0,
+                  options,
+                ),
+              };
+            })
+            .catch(function (err) {
+              // e.g. offset/limit reached max allowed integer value
+              if (err.errno === 20 || err.errno === 1064) {
+                throw new errors.NotFoundError({
+                  message: tpl(messages.pageNotFound),
                 });
-        },
-    });
+              }
+
+              throw err;
+            });
+        })
+        .catch((err) => {
+          // CASE: SQL syntax is incorrect
+          if (err.errno === 1054 || err.errno === 1) {
+            throw new errors.BadRequestError({
+              message: tpl(messages.couldNotUnderstandRequest),
+              err,
+            });
+          }
+
+          throw err;
+        });
+    },
+  });
 };
 
 /**

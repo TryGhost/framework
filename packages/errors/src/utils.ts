@@ -5,8 +5,8 @@ import * as errors from './errors';
 type AnyObject = Record<string, any>;
 
 function isPlainObject(value: object): boolean {
-    const proto = Object.getPrototypeOf(value);
-    return proto === Object.prototype || proto === null;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 // structuredClone doesn't preserve custom properties on Error subclasses
@@ -19,169 +19,169 @@ function isPlainObject(value: object): boolean {
 // at the clone instead of recursing forever.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function deepCloneValue(value: any, seen: WeakMap<object, any> = new WeakMap()): any {
-    if (value === null || typeof value !== 'object') {
-        return value;
-    }
-    if (seen.has(value)) {
-        return seen.get(value);
-    }
-    if (value instanceof Error) {
-        const clone = Object.create(Object.getPrototypeOf(value));
-        seen.set(value, clone);
-        for (const key of Object.getOwnPropertyNames(value)) {
-            clone[key] = deepCloneValue((value as AnyObject)[key], seen);
-        }
-        return clone;
-    }
-    if (Array.isArray(value)) {
-        const clone: unknown[] = [];
-        seen.set(value, clone);
-        for (const item of value) {
-            clone.push(deepCloneValue(item, seen));
-        }
-        return clone;
-    }
-    if (value instanceof Date) {
-        return new Date(value.getTime());
-    }
-    if (!isPlainObject(value)) {
-        return value;
-    }
-    const clone: AnyObject = Object.create(Object.getPrototypeOf(value));
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (seen.has(value)) {
+    return seen.get(value);
+  }
+  if (value instanceof Error) {
+    const clone = Object.create(Object.getPrototypeOf(value));
     seen.set(value, clone);
-    for (const key of Object.keys(value)) {
-        clone[key] = deepCloneValue(value[key], seen);
+    for (const key of Object.getOwnPropertyNames(value)) {
+      clone[key] = deepCloneValue((value as AnyObject)[key], seen);
     }
     return clone;
+  }
+  if (Array.isArray(value)) {
+    const clone: unknown[] = [];
+    seen.set(value, clone);
+    for (const item of value) {
+      clone.push(deepCloneValue(item, seen));
+    }
+    return clone;
+  }
+  if (value instanceof Date) {
+    return new Date(value.getTime());
+  }
+  if (!isPlainObject(value)) {
+    return value;
+  }
+  const clone: AnyObject = Object.create(Object.getPrototypeOf(value));
+  seen.set(value, clone);
+  for (const key of Object.keys(value)) {
+    clone[key] = deepCloneValue(value[key], seen);
+  }
+  return clone;
 }
 
 const errorsWithBase: Record<string, typeof GhostError> = { ...errors, GhostError };
 
 const _private = {
-    serialize(err: GhostError) {
-        try {
-            return {
-                id: err.id,
-                status: err.statusCode,
-                code: err.code || err.errorType,
-                title: err.name,
-                detail: err.message,
-                meta: {
-                    context: err.context,
-                    help: err.help,
-                    errorDetails: err.errorDetails,
-                    level: err.level,
-                    errorType: err.errorType,
-                },
-            };
-        } catch {
-            return {
-                detail: 'Something went wrong.',
-            };
-        }
-    },
+  serialize(err: GhostError) {
+    try {
+      return {
+        id: err.id,
+        status: err.statusCode,
+        code: err.code || err.errorType,
+        title: err.name,
+        detail: err.message,
+        meta: {
+          context: err.context,
+          help: err.help,
+          errorDetails: err.errorDetails,
+          level: err.level,
+          errorType: err.errorType,
+        },
+      };
+    } catch {
+      return {
+        detail: 'Something went wrong.',
+      };
+    }
+  },
 
-    deserialize(obj: AnyObject) {
-        return {
-            id: obj.id,
-            message: obj.detail || obj.error_description || obj.message,
-            statusCode: obj.status,
-            code: obj.code || obj.error,
-            level: obj.meta && obj.meta.level,
-            help: obj.meta && obj.meta.help,
-            context: obj.meta && obj.meta.context,
-        };
-    },
+  deserialize(obj: AnyObject) {
+    return {
+      id: obj.id,
+      message: obj.detail || obj.error_description || obj.message,
+      statusCode: obj.status,
+      code: obj.code || obj.error,
+      level: obj.meta && obj.meta.level,
+      help: obj.meta && obj.meta.help,
+      context: obj.meta && obj.meta.context,
+    };
+  },
 
-    /**
-     * @description Serialize error instance into oauth format.
-     *
-     * @see https://tools.ietf.org/html/rfc6749#page-45
-     *
-     * To not loose any error data when sending errors between internal services, we use the suggested OAuth properties and add ours as well.
-     */
-    OAuthSerialize(err: GhostError) {
-        const matchTable = {
-            [errors.NoPermissionError.name]: 'access_denied',
-            [errors.MaintenanceError.name]: 'temporarily_unavailable',
-            [errors.BadRequestError.name]: 'invalid_request',
-            [errors.ValidationError.name]: 'invalid_request',
-            default: 'server_error',
-        };
+  /**
+   * @description Serialize error instance into oauth format.
+   *
+   * @see https://tools.ietf.org/html/rfc6749#page-45
+   *
+   * To not loose any error data when sending errors between internal services, we use the suggested OAuth properties and add ours as well.
+   */
+  OAuthSerialize(err: GhostError) {
+    const matchTable = {
+      [errors.NoPermissionError.name]: 'access_denied',
+      [errors.MaintenanceError.name]: 'temporarily_unavailable',
+      [errors.BadRequestError.name]: 'invalid_request',
+      [errors.ValidationError.name]: 'invalid_request',
+      default: 'server_error',
+    };
 
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { detail, code, ...properties } = _private.serialize(err);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { detail, code, ...properties } = _private.serialize(err);
 
-        return {
-            error: err.code || matchTable[err.name] || 'server_error',
-            error_description: err.message,
-            ...properties,
-        };
-    },
+    return {
+      error: err.code || matchTable[err.name] || 'server_error',
+      error_description: err.message,
+      ...properties,
+    };
+  },
 
-    /**
-     * @description Deserialize oauth error format into GhostError instance.
-     * @constructor
-     */
-    OAuthDeserialize(errorFormat: AnyObject): GhostError {
-        try {
-            return new errorsWithBase[
-                errorFormat.title || errorFormat.name || errors.InternalServerError.name
-            ](_private.deserialize(errorFormat));
-        } catch {
-            // CASE: you receive an OAuth formatted error, but the error prototype is unknown
-            return new errors.InternalServerError({
-                errorType: errorFormat.title || errorFormat.name,
-                ..._private.deserialize(errorFormat),
-            });
-        }
-    },
+  /**
+   * @description Deserialize oauth error format into GhostError instance.
+   * @constructor
+   */
+  OAuthDeserialize(errorFormat: AnyObject): GhostError {
+    try {
+      return new errorsWithBase[
+        errorFormat.title || errorFormat.name || errors.InternalServerError.name
+      ](_private.deserialize(errorFormat));
+    } catch {
+      // CASE: you receive an OAuth formatted error, but the error prototype is unknown
+      return new errors.InternalServerError({
+        errorType: errorFormat.title || errorFormat.name,
+        ..._private.deserialize(errorFormat),
+      });
+    }
+  },
 
-    /**
-     * @description Serialize GhostError instance into jsonapi.org format.
-     * @param err
-     * @return {Object}
-     */
-    JSONAPISerialize(err: GhostError): AnyObject {
-        const errorFormat: AnyObject = {
-            errors: [_private.serialize(err)],
-        };
+  /**
+   * @description Serialize GhostError instance into jsonapi.org format.
+   * @param err
+   * @return {Object}
+   */
+  JSONAPISerialize(err: GhostError): AnyObject {
+    const errorFormat: AnyObject = {
+      errors: [_private.serialize(err)],
+    };
 
-        errorFormat.errors[0].source = {};
+    errorFormat.errors[0].source = {};
 
-        if (err.property) {
-            errorFormat.errors[0].source.pointer = '/data/attributes/' + err.property;
-        }
+    if (err.property) {
+      errorFormat.errors[0].source.pointer = '/data/attributes/' + err.property;
+    }
 
-        return errorFormat;
-    },
+    return errorFormat;
+  },
 
-    /**
-     * @description Deserialize JSON api format into GhostError instance.
-     */
-    JSONAPIDeserialize(errorFormat: AnyObject): GhostError {
-        errorFormat = (errorFormat.errors && errorFormat.errors[0]) || {};
+  /**
+   * @description Deserialize JSON api format into GhostError instance.
+   */
+  JSONAPIDeserialize(errorFormat: AnyObject): GhostError {
+    errorFormat = (errorFormat.errors && errorFormat.errors[0]) || {};
 
-        let internalError;
+    let internalError;
 
-        try {
-            internalError = new errorsWithBase[
-                errorFormat.title || errorFormat.name || errors.InternalServerError.name
-            ](_private.deserialize(errorFormat));
-        } catch {
-            // CASE: you receive a JSON format error, but the error prototype is unknown
-            internalError = new errors.InternalServerError({
-                errorType: errorFormat.title || errorFormat.name,
-                ..._private.deserialize(errorFormat),
-            });
-        }
+    try {
+      internalError = new errorsWithBase[
+        errorFormat.title || errorFormat.name || errors.InternalServerError.name
+      ](_private.deserialize(errorFormat));
+    } catch {
+      // CASE: you receive a JSON format error, but the error prototype is unknown
+      internalError = new errors.InternalServerError({
+        errorType: errorFormat.title || errorFormat.name,
+        ..._private.deserialize(errorFormat),
+      });
+    }
 
-        if (errorFormat.source && errorFormat.source.pointer) {
-            internalError.property = errorFormat.source.pointer.split('/')[3];
-        }
+    if (errorFormat.source && errorFormat.source.pointer) {
+      internalError.property = errorFormat.source.pointer.split('/')[3];
+    }
 
-        return internalError;
-    },
+    return internalError;
+  },
 };
 
 /**
@@ -197,37 +197,37 @@ const _private = {
  * @see http://jsonapi.org/format/#errors
  */
 export function serialize(err: GhostError, options?: { format: 'jsonapi' | 'oauth' }) {
-    options = options || { format: 'jsonapi' };
+  options = options || { format: 'jsonapi' };
 
-    let errorFormat: AnyObject = {};
+  let errorFormat: AnyObject = {};
 
-    try {
-        if (options.format === 'jsonapi') {
-            errorFormat = _private.JSONAPISerialize(err);
-        } else {
-            errorFormat = _private.OAuthSerialize(err);
-        }
-    } catch {
-        errorFormat.message = 'Something went wrong.';
+  try {
+    if (options.format === 'jsonapi') {
+      errorFormat = _private.JSONAPISerialize(err);
+    } else {
+      errorFormat = _private.OAuthSerialize(err);
     }
+  } catch {
+    errorFormat.message = 'Something went wrong.';
+  }
 
-    // no need to sanitize the undefined values, on response send JSON.stringify get's called
-    return errorFormat;
+  // no need to sanitize the undefined values, on response send JSON.stringify get's called
+  return errorFormat;
 }
 
 /**
  * @description Deserialize from error JSON format to GhostError instance
  */
 export function deserialize(errorFormat: AnyObject): AnyObject {
-    let internalError = {};
+  let internalError = {};
 
-    if (errorFormat.errors) {
-        internalError = _private.JSONAPIDeserialize(errorFormat);
-    } else {
-        internalError = _private.OAuthDeserialize(errorFormat);
-    }
+  if (errorFormat.errors) {
+    internalError = _private.JSONAPIDeserialize(errorFormat);
+  } else {
+    internalError = _private.OAuthDeserialize(errorFormat);
+  }
 
-    return internalError;
+  return internalError;
 }
 
 /**
@@ -237,52 +237,52 @@ export function deserialize(errorFormat: AnyObject): AnyObject {
 export function prepareStackForUser(error: GhostError): GhostError;
 export function prepareStackForUser(error: Error): Error;
 export function prepareStackForUser(error: Error): Error {
-    const stackbits = error.stack?.split(/\n/) || [];
+  const stackbits = error.stack?.split(/\n/) || [];
 
-    // We build this up backwards, so we always insert at position 1
+  // We build this up backwards, so we always insert at position 1
 
-    const hideStack = 'hideStack' in error && error.hideStack;
+  const hideStack = 'hideStack' in error && error.hideStack;
 
-    if (process.env.NODE_ENV === 'production' || hideStack) {
-        stackbits.splice(1, stackbits.length - 1);
-    } else {
-        // Clearly mark the strack trace
-        stackbits.splice(1, 0, `Stack Trace:`);
-    }
+  if (process.env.NODE_ENV === 'production' || hideStack) {
+    stackbits.splice(1, stackbits.length - 1);
+  } else {
+    // Clearly mark the strack trace
+    stackbits.splice(1, 0, `Stack Trace:`);
+  }
 
-    // Add in our custom context and help methods
-    if ('help' in error && error.help) {
-        stackbits.splice(1, 0, `${error.help}`);
-    }
+  // Add in our custom context and help methods
+  if ('help' in error && error.help) {
+    stackbits.splice(1, 0, `${error.help}`);
+  }
 
-    if ('context' in error && error.context) {
-        stackbits.splice(1, 0, `${error.context}`);
-    }
+  if ('context' in error && error.context) {
+    stackbits.splice(1, 0, `${error.context}`);
+  }
 
-    const errorClone = deepCloneValue(error);
-    errorClone.stack = stackbits.join('\n');
-    return errorClone;
+  const errorClone = deepCloneValue(error);
+  errorClone.stack = stackbits.join('\n');
+  return errorClone;
 }
 
 /**
  * @description Check whether an error instance is a GhostError.
  */
 export function isGhostError(err: Error) {
-    const errorName = GhostError.name;
-    const legacyErrorName = 'IgnitionError';
+  const errorName = GhostError.name;
+  const legacyErrorName = 'IgnitionError';
 
-    const recursiveIsGhostError = function recursiveIsGhostError(obj: AnyObject): boolean {
-        // no super constructor available anymore
-        if (!obj || !obj.name) {
-            return false;
-        }
+  const recursiveIsGhostError = function recursiveIsGhostError(obj: AnyObject): boolean {
+    // no super constructor available anymore
+    if (!obj || !obj.name) {
+      return false;
+    }
 
-        if (obj.name === errorName || obj.name === legacyErrorName) {
-            return true;
-        }
+    if (obj.name === errorName || obj.name === legacyErrorName) {
+      return true;
+    }
 
-        return recursiveIsGhostError(Object.getPrototypeOf(obj));
-    };
+    return recursiveIsGhostError(Object.getPrototypeOf(obj));
+  };
 
-    return recursiveIsGhostError(err.constructor);
+  return recursiveIsGhostError(err.constructor);
 }

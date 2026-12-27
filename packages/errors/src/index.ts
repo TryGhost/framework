@@ -9,12 +9,12 @@ export type { GhostErrorConstructor, ZodErrorDetail, ZodErrorLike, ZodIssueLike 
 export default ghostErrors;
 
 export const utils = {
-    serialize,
-    deserialize,
-    isGhostError,
-    prepareStackForUser,
-    isZodError,
-    formatZodIssues,
-    getZodErrorDetails,
-    fromZodError,
+  serialize,
+  deserialize,
+  isGhostError,
+  prepareStackForUser,
+  isZodError,
+  formatZodIssues,
+  getZodErrorDetails,
+  fromZodError,
 };
