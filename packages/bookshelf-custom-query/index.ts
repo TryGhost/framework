@@ -1,1 +1,3 @@
-module.exports = require('./lib/bookshelf-custom-query');
+import customQueryPlug = require('./lib/bookshelf-custom-query');
+
+export = customQueryPlug;
