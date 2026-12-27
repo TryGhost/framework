@@ -39,9 +39,36 @@ Most package tests run with Vitest coverage. The shared coverage thresholds are
 with source in `src/` need a package-level `vitest.config.ts` coverage include
 that measures `src/**`.
 
+## New And Converted Packages
+
+New packages, and existing packages converted to TypeScript, follow Ghost's
+[internal package golden path](https://github.com/TryGhost/Ghost/blob/main/packages/README.md)
+so they can move into Ghost unchanged. Start from `tools/package-template`, which is
+Ghost's `packages/_template` with these published-package differences:
+
+- `version` is a real semver version, starting at `0.0.0`, not `"private"`;
+- there is no `"private": true` and no `ghostPackage` field;
+- `publishConfig.access` is `public`, and `repository.url` points at this repo;
+- the README describes a published package instead of an internal one.
+
+To create a package, copy `tools/package-template` to `packages/<name>` and replace
+`{{NAME}}`, `{{DESCRIPTION}}` and `{{DIRECTORY}}` (`packages/<name>`). The
+template lives outside `packages/` so the workspace and the publish workflow
+skip it.
+
+The shared configs in `tools/configs/` are copied from Ghost; see its README and
+change them in Ghost first. TypeScript's `tsc` comes from `@typescript/native`;
+the catalog's `typescript` entry is Ghost's TypeScript 6 shim for
+typescript-eslint and has no `tsc` binary.
+
+When a package is converted, add its `src/**/*.ts` and `test/**/*.ts` globs to
+the two `tools/package-template` overrides in `.oxlintrc.json`, which turn on Ghost's
+`ghost-custom/*` rules. Unconverted packages keep the existing Oxlint checks.
+`pnpm lint` runs Oxlint and then every package's own `lint` script.
+
 ## CI And Release Notes
 
-The Test workflow installs with pnpm, checks formatting, runs oxlint, and runs
+The Test workflow installs with pnpm, checks formatting, runs `pnpm lint`, and runs
 affected package tests on pull requests. Pushes to `main` run the full
 `pnpm test:ci` suite. The stable required check is `All tests pass`.
 

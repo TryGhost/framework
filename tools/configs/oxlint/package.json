@@ -1,0 +1,17 @@
+{
+  "name": "@internal/cfg-oxlint",
+  "version": "private",
+  "private": true,
+  "description": "Ghost custom Oxlint rules",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test:types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@internal/cfg-typescript": "workspace:*",
+    "@oxlint/plugins": "catalog:",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:"
+  }
+}

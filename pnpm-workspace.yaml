@@ -1,5 +1,6 @@
 packages:
   - 'packages/*'
+  - 'tools/configs/*'
 overrides:
   minimatch@>=11.0.6 <=11.0.9: ^11.0.10
   readdir-glob: ^4.0.0
@@ -16,8 +17,27 @@ allowBuilds:
   '@parcel/watcher@2.6.0': false
 minimumReleaseAge: 4320
 catalog:
+  # Versions below sinon match Ghost's catalog (TryGhost/Ghost pnpm-workspace.yaml)
+  # so packages built from packages/_template move between the repositories as-is.
+  '@eslint/js': 9.39.5
+  '@oxlint/plugins': 1.99.0
+  '@types/node': 22.20.8
+  '@vitest/coverage-v8': 5.1.2
+  eslint: 9.39.5
+  eslint-plugin-ghost: 4.0.1
+  globals: 17.15.1
   sinon: 22.1.0
-  typescript: 7.0.2
+  # `typescript` resolves to the @typescript/typescript6 shim (the last JS-based
+  # compiler, which still exposes the programmatic API + a `tsc6` binary) so that
+  # typescript-eslint — which imports the compiler API and has no TS7-compatible
+  # release until the 7.1 API lands — keeps working. The actual `tsc` the repo builds
+  # and typechecks with is TypeScript 7.0 via `@typescript/native` below (its `tsc`
+  # binary has no name clash with the shim's `tsc6`). Collapse back to a single
+  # `typescript: <7.x>` entry once typescript-eslint supports the TS7.1 API.
+  typescript: 'npm:@typescript/typescript6@6.0.2'
+  '@typescript/native': 'npm:typescript@7.1.2'
+  typescript-eslint: 8.77.0
+  vitest: 5.1.2
 minimumReleaseAgeExclude:
   - '@tryghost/*'
   - 'readdir-glob@4.0.0'

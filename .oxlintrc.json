@@ -1,12 +1,59 @@
 {
-    "plugins": ["node", "typescript"],
-    "ignorePatterns": [
-        "**/node_modules/**",
-        "**/build/**",
-        "**/coverage/**",
-        "**/cjs/**",
-        "**/es/**",
-        "**/types/**",
-        "**/test/fixtures/**"
-    ]
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["node", "typescript"],
+  "jsPlugins": [
+    {
+      "name": "ghost",
+      "specifier": "./tools/configs/oxlint/plugin.ts"
+    }
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.test.{js,jsx,ts,tsx}"],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/no-focused-tests": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/expect-expect": "off",
+        "vitest/hoisted-apis-on-top": "off",
+        "vitest/no-conditional-expect": "off",
+        "vitest/no-conditional-tests": "off",
+        "vitest/no-disabled-tests": "off",
+        "vitest/no-standalone-expect": "off",
+        "vitest/prefer-snapshot-hint": "off",
+        "vitest/require-awaited-expect-poll": "off",
+        "vitest/require-local-test-context-for-concurrent-snapshots": "off",
+        "vitest/require-mock-type-parameters": "off",
+        "vitest/require-to-throw-message": "off",
+        "vitest/valid-describe-callback": "off",
+        "vitest/valid-expect": "off",
+        "vitest/valid-expect-in-promise": "off",
+        "vitest/valid-title": "off",
+        "vitest/warn-todo": "off"
+      }
+    },
+    {
+      "files": ["tools/package-template/src/**/*.ts", "tools/package-template/test/**/*.ts"],
+      "rules": {
+        "ghost/ghost-custom/no-native-error": "error",
+        "ghost/ghost-custom/ghost-error-usage": "error",
+        "ghost/ghost-custom/ghost-tpl-usage": "error"
+      }
+    },
+    {
+      "files": ["tools/package-template/test/**/*.ts"],
+      "rules": {
+        "ghost/ghost-custom/node-assert-strict": "error"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/cjs/**",
+    "**/es/**",
+    "**/types/**",
+    "**/test/fixtures/**"
+  ]
 }

@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "@typescript/native": "catalog:",
     "esbuild": "0.28.2",
     "typescript": "catalog:",
     "zod": "4.6.7"

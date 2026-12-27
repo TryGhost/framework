@@ -18,7 +18,8 @@
       "{workspaceRoot}/.oxfmtrc.json",
       "{workspaceRoot}/vitest.config.ts",
       "{workspaceRoot}/packages/tsconfig.json",
-      "{workspaceRoot}/.github/workflows/*.yml"
+      "{workspaceRoot}/.github/workflows/*.yml",
+      "{workspaceRoot}/tools/configs/**/*"
     ]
   },
   "targetDefaults": {
@@ -32,9 +33,24 @@
       "cache": true
     },
     "test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build"],
       "inputs": ["default", "^production"],
       "cache": true
+    },
+    "test:unit": {
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "runtime": "node -v"
+        }
+      ]
+    },
+    "test:types": {
+      "cache": true,
+      "dependsOn": ["^build"]
     }
   },
   "release": {
